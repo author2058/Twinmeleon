@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A8B8BD03-AB04-4A84-8FA8-D702F94442D7}</ProjectGuid>
+    <RootNamespace>TwinmeleonReShade</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)..\..\..\build\bin\</OutDir>
+    <IntDir>$(ProjectDir)..\..\..\Temp\product\build\reshade\$(Configuration)\</IntDir>
+    <TargetName>Twinmeleon</TargetName>
+    <TargetExt>.addon64</TargetExt>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;SPOUT_BUILD_STATIC;ImTextureID=ImU64;IMGUI_USER_CONFIG="..\imgui_config.hpp";IMGUI_DEFINE_MATH_OPERATORS;IMGUI_DISABLE_OBSOLETE_FUNCTIONS;IMGUI_DISABLE_FILE_FUNCTIONS;IMGUI_DISABLE_WIN32_DEFAULT_IME_FUNCTIONS;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\..\third_party\reshade\include;$(ProjectDir)..\..\..\third_party\reshade\deps\imgui;$(ProjectDir)..\..\..\third_party\reshade\deps\minhook\include;$(ProjectDir)..\..\..\third_party\spout2\SPOUTSDK\SpoutDirectX\SpoutDX;$(ProjectDir)..\..\..\third_party\spout2\SPOUTSDK\SpoutGL;$(ProjectDir)..\..\..\third_party\spout2\SPOUTSDK\sse2neon;$(ProjectDir)..\..;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>windowscodecs.lib;gdi32.lib;d3d11.lib;d3d12.lib;dxgi.lib;dxguid.lib;d3dcompiler.lib;d3d9.lib;opengl32.lib;winmm.lib;version.lib;comctl32.lib;comdlg32.lib;ole32.lib;psapi.lib;advapi32.lib;shell32.lib;bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;SPOUT_BUILD_STATIC;ImTextureID=ImU64;IMGUI_USER_CONFIG="..\imgui_config.hpp";IMGUI_DEFINE_MATH_OPERATORS;IMGUI_DISABLE_OBSOLETE_FUNCTIONS;IMGUI_DISABLE_FILE_FUNCTIONS;IMGUI_DISABLE_WIN32_DEFAULT_IME_FUNCTIONS;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\..\third_party\reshade\include;$(ProjectDir)..\..\..\third_party\reshade\deps\imgui;$(ProjectDir)..\..\..\third_party\reshade\deps\minhook\include;$(ProjectDir)..\..\..\third_party\spout2\SPOUTSDK\SpoutDirectX\SpoutDX;$(ProjectDir)..\..\..\third_party\spout2\SPOUTSDK\SpoutGL;$(ProjectDir)..\..\..\third_party\spout2\SPOUTSDK\sse2neon;$(ProjectDir)..\..;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>windowscodecs.lib;gdi32.lib;d3d11.lib;d3d12.lib;dxgi.lib;dxguid.lib;d3dcompiler.lib;d3d9.lib;opengl32.lib;winmm.lib;version.lib;comctl32.lib;comdlg32.lib;ole32.lib;psapi.lib;advapi32.lib;shell32.lib;bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="addon.cpp" />
+    <ClCompile Include="addon_entry.cpp" />
+    <ClCompile Include="..\..\input\windows_panel_cursor.cpp" />
+    <ClCompile Include="..\..\input\cursor_focus_diagnostics.cpp" />
+    <ClCompile Include="dual_nr_hooks.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\..\..\tools\dual-nr\ngx-probe\observer.cpp" />
+    <ClCompile Include="d3d12_reshade_bridge.cpp" />
+    <ClCompile Include="generic_d3d11_capture.cpp" />
+    <ClCompile Include="generic_d3d11_native_diagnostics.cpp" />
+    <ClCompile Include="generic_d3d12_capture.cpp" />
+    <ClCompile Include="d3d12_jitter_observer.cpp" />
+    <ClCompile Include="..\..\discovery\d3d11_action_probe.cpp" />
+    <ClCompile Include="..\..\discovery\d3d11_sdk_evaluation_diagnostic.cpp" />
+    <ClCompile Include="..\..\discovery\d3d11_runtime_preset.cpp" />
+    <ClCompile Include="..\..\discovery\d3d11_resource_trace.cpp" />
+    <ClCompile Include="..\..\discovery\d3d11_embedded_preset_generator.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_action_recorder.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_capture_recording.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_descriptor_observer.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_downstream_replay.cpp" />
+    <ClCompile Include="shader_probe.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_runtime_match.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_runtime_gpu.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_jitter_observation.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_action_hooks_device.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_action_hooks_command.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_recorder_control.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_submission_lifecycle.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_runtime_preset.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_embedded_preset_generator.cpp" />
+    <ClCompile Include="..\..\discovery\d3d12_runtime_preset_bundle.cpp" />
+    <ClCompile Include="..\..\discovery\runtime_preset_metadata.cpp" />
+    <ClCompile Include="..\..\compositor\d3d12_boundary_compositor.cpp" />
+    <ClCompile Include="..\..\compositor\d3d11_temporal_alignment.cpp" />
+    <ClCompile Include="..\..\compositor\d3d11_jitter_source.cpp" />
+    <ClCompile Include="..\..\compositor\jitter_calibration.cpp" />
+    <ClCompile Include="..\..\compositor\d3d12_jitter_source.cpp" />
+    <ClCompile Include="present_interval_backend.cpp" />
+    <ClCompile Include="reshade_capture_selector.cpp" />
+    <ClCompile Include="..\..\compositor\d3d11_pair_renderer.cpp" />
+    <ClCompile Include="..\..\compositor\d3d11_display_compositor.cpp" />
+    <ClCompile Include="..\..\compositor\d3d11_capture_compositor.cpp" />
+    <ClCompile Include="..\..\compositor\d3d11_overlay_renderer.cpp" />
+    <ClCompile Include="..\..\diagnostics\d3d11_performance_monitor.cpp" />
+    <ClCompile Include="..\..\input\wipe_motion_controller.cpp" />
+    <ClCompile Include="..\..\outputs\spout\d3d11_spout_sender.cpp" />
+    <ClCompile Include="..\..\..\third_party\spout2\SPOUTSDK\SpoutDirectX\SpoutDX\SpoutDX.cpp">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\..\..\third_party\spout2\SPOUTSDK\SpoutGL\SpoutCopy.cpp">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\..\..\third_party\spout2\SPOUTSDK\SpoutGL\SpoutDirectX.cpp">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\..\..\third_party\spout2\SPOUTSDK\SpoutGL\SpoutFrameCount.cpp">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <ForcedIncludeFiles>Windows.h;mmsystem.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\..\..\third_party\spout2\SPOUTSDK\SpoutGL\SpoutSenderNames.cpp">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\..\..\third_party\spout2\SPOUTSDK\SpoutGL\SpoutSharedMemory.cpp">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\..\..\third_party\spout2\SPOUTSDK\SpoutGL\SpoutUtils.cpp">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\core\frame_pair.hpp" />
+    <ClInclude Include="..\..\ui\comparison_labels.hpp" />
+    <ClInclude Include="..\..\ui\comparison_label_renderer.hpp" />
+    <ClInclude Include="..\..\ui\comparison_label_settings.hpp" />
+    <ClInclude Include="comparison_label_integration.hpp" />
+    <ClInclude Include="..\..\compositor\layout_animation.hpp" />
+    <ClInclude Include="..\..\compositor\layout_animation_types.hpp" />
+    <ClInclude Include="present_interval_backend.hpp" />
+    <ClInclude Include="generic_d3d12_capture.hpp" />
+    <ClInclude Include="generic_d3d11_capture.hpp" />
+    <ClInclude Include="reshade_capture_selector.hpp" />
+    <ClInclude Include="..\..\compositor\compositor_types.hpp" />
+    <ClInclude Include="..\..\compositor\temporal_alignment_shader.hpp" />
+    <ClInclude Include="..\..\compositor\d3d11_temporal_alignment.hpp" />
+    <ClInclude Include="..\..\compositor\d3d11_pair_renderer.hpp" />
+    <ClInclude Include="..\..\compositor\d3d11_display_compositor.hpp" />
+    <ClInclude Include="..\..\compositor\d3d11_capture_compositor.hpp" />
+    <ClInclude Include="..\..\compositor\d3d11_overlay_renderer.hpp" />
+    <ClInclude Include="..\..\diagnostics\d3d11_performance_monitor.hpp" />
+    <ClInclude Include="..\..\diagnostics\session_breadcrumb.hpp" />
+    <ClInclude Include="..\..\input\wipe_motion_controller.hpp" />
+    <ClInclude Include="..\..\outputs\spout\d3d11_spout_sender.hpp" />
+  </ItemGroup>
+  <Import Project="..\..\discovery\d3d11_native_hooks.props" />
+  <ItemGroup><ResourceCompile Include="..\..\ui\assets.rc"><AdditionalIncludeDirectories>$(ProjectDir)..\..\ui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ResourceCompile></ItemGroup>
+  <Import Project="..\..\diagnostics\logging.props" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="..\..\build_identity.targets" />
+</Project>

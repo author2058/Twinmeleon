@@ -1,0 +1,30 @@
+TWINMELEON_D3D11_AB_PRESET_V3
+schema=3
+api=d3d11
+preset_id=twinmeleon.qube-remastered.d3d11.dlss
+preset_version=1
+scope_label=Q.U.B.E. 10th Anniversary DLSS shared menu and gameplay boundaries
+scope_kind=game_version
+scope_executable_sha256=4BA3BBEDC82E4AC7DFE4B4C630DBD0FFFA2C555D5986A0A6094EEF0F40057942
+confidence=high
+capture_semantics=pre_downstream_pair
+capabilities=full_a,full_b,wipe
+verification=off_absent,on_unique,repeat_on,cross_environment,visual,hook_intact
+known_limitations=限定当前 Q.U.B.E. 可执行文件版本与 D3D11 路径
+required_action_count=5
+feature_start_cluster=2
+feature_end_cluster=3
+capture_a=before_cluster,2
+capture_b=after_cluster,3
+capture_b_resource=at_cluster,4
+required_sequence_sha256=0a50f5e701a2a603d25d2150039cb272b290e8163b5a04b451f08447b14ebea5
+cluster=0
+action=shader_resource|0,1,1,*,*,10,168|bind=a
+cluster=1
+action=cs_unordered_access|0,1,1,*,*,34,136|bind=output|relation=larger_than_a
+cluster=2
+action=om_render_targets|8,1,0
+cluster=3
+action=om_render_targets|8,1,0
+cluster=4
+action=ps_shader_resource|0,1,1,*,*,10,136|bind=b|relation=same_dimensions_as_output

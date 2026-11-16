@@ -1,0 +1,15 @@
+// Public semantic bridge. No game framebuffer or depth data is read by the CPU.
+// .addonfx forces source loading even when disabled effects are skipped. The
+// compiled reference keeps DEPTH discoverable without executing a dummy pass.
+texture2D TwinmeleonDepth : DEPTH;
+sampler2D TwinmeleonDepthSampler { Texture = TwinmeleonDepth; };
+texture2D TwinmeleonBindingSink { Width = 1; Height = 1; Format = R32F; };
+storage2D TwinmeleonBindingWrite { Texture = TwinmeleonBindingSink; };
+void TouchDepth(uint3 id : SV_DispatchThreadID)
+{
+    tex2Dstore(TwinmeleonBindingWrite, int2(0, 0), tex2Dfetch(TwinmeleonDepthSampler, int2(0, 0)).r);
+}
+technique TwinmeleonResourceBindings < hidden = true; >
+{
+    pass { ComputeShader = TouchDepth<1, 1>; DispatchSizeX = 1; DispatchSizeY = 1; }
+}

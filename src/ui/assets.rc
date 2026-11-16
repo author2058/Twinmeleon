@@ -1,0 +1,8 @@
+#include <windows.h>
+101 RCDATA "assets/twinmeleon-logo.png"
+102 RCDATA "assets/twinmeleon-wordmark-zh-28.png"
+103 RCDATA "assets/twinmeleon-wordmark-en-28.png"
+104 RCDATA "assets/community-qq.png"
+105 RCDATA "assets/community-discord.png"
+106 RCDATA "assets/community-github.png"
+107 RCDATA "assets/qq-group-qr.png"

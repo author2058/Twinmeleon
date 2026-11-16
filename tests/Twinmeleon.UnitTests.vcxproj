@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{19687060-251B-4D31-B0F0-CC518FD41E17}</ProjectGuid>
+    <RootNamespace>TwinmeleonUnitTests</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)..\build\tests\</OutDir>
+    <IntDir>$(ProjectDir)..\Temp\product\build\tests\</IntDir>
+    <TargetName>Twinmeleon.UnitTests</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\third_party\reshade\include;$(ProjectDir)..\third_party\reshade\deps\imgui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>bcrypt.lib;d3d11.lib;d3d12.lib;dxgi.lib;d3dcompiler.lib;ole32.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="continuation_resource_states_tests.cpp" />
+    <ClCompile Include="jitter_descriptor_copy_tests.cpp" />
+    <ClCompile Include="present_interval_backend_tests.cpp" />
+    <ClCompile Include="d3d11_native_slot_diagnostic.cpp" />
+    <ClCompile Include="..\src\backends\reshade\dual_nr_hooks.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="temporal_alignment_gpu_tests.cpp" />
+    <ClCompile Include="d3d11_pair_dispatch_tests.cpp" />
+    <ClCompile Include="jitter_constant_locator_tests.cpp" />
+    <ClCompile Include="..\src\compositor\d3d11_jitter_source.cpp" />
+    <ClCompile Include="..\src\compositor\jitter_calibration.cpp" />
+    <ClCompile Include="..\src\compositor\d3d12_jitter_source.cpp" />
+    <ClCompile Include="..\src\compositor\d3d11_temporal_alignment.cpp" />
+    <ClCompile Include="..\src\compositor\d3d11_pair_renderer.cpp" />
+    <ClCompile Include="..\src\compositor\d3d11_capture_compositor.cpp" />
+    <ClCompile Include="..\src\compositor\d3d12_boundary_compositor.cpp" />
+    <ClCompile Include="d3d11_runtime_preset_tests.cpp" />
+    <ClCompile Include="d3d12_runtime_preset_tests.cpp" />
+    <ClCompile Include="d3d12_runtime_preset_bundle_tests.cpp" />
+    <ClCompile Include="d3d12_embedded_generator_tests.cpp" />
+    <ClCompile Include="resource_chain_candidates_tests.cpp" />
+    <ClCompile Include="d3d12_recorded_match_replay.cpp" />
+    <ClCompile Include="d3d12_root_signature_layout_tests.cpp" />
+    <ClCompile Include="runtime_candidate_selector_tests.cpp" />
+    <ClCompile Include="runtime_cluster_matcher_tests.cpp" />
+    <ClCompile Include="wipe_motion_controller_tests.cpp" />
+    <ClCompile Include="mouse_release_reconciler_tests.cpp" />
+    <ClCompile Include="panel_cursor_gate_tests.cpp" />
+    <ClCompile Include="software_cursor_visibility_tests.cpp" />
+    <ClCompile Include="layout_preferences_tests.cpp" />
+    <ClCompile Include="panel_control_motion_tests.cpp" />
+    <ClCompile Include="user_screenshot_tests.cpp" />
+    <ClCompile Include="plugin_environment_tests.cpp" />
+    <ClCompile Include="product_installation_tests.cpp" />
+    <ClCompile Include="twab_file_dialog_tests.cpp" />
+    <ClCompile Include="comparison_labels_tests.cpp" />
+    <ClCompile Include="comparison_labels_gpu_tests.cpp" />
+    <ClCompile Include="layout_animation_tests.cpp" />
+    <ClCompile Include="..\src\compositor\d3d11_overlay_renderer.cpp" />
+    <ClCompile Include="workspace_runtime_files_tests.cpp" />
+    <ClCompile Include="dual_nr_startup_tests.cpp" />
+    <ClCompile Include="initializing_capsule_motion_tests.cpp" />
+    <ClCompile Include="session_breadcrumb_tests.cpp" />
+    <ClCompile Include="descriptor_index_table_tests.cpp" />
+    <ClCompile Include="..\src\backends\reshade\present_interval_backend.cpp" />
+    <ClCompile Include="..\src\discovery\d3d11_runtime_preset.cpp" />
+    <ClCompile Include="..\src\discovery\d3d11_resource_trace.cpp" />
+    <ClCompile Include="..\src\discovery\d3d11_embedded_preset_generator.cpp" />
+    <ClCompile Include="..\src\discovery\d3d12_runtime_preset.cpp" />
+    <ClCompile Include="..\src\discovery\d3d12_runtime_preset_bundle.cpp" />
+    <ClCompile Include="..\src\discovery\d3d12_embedded_preset_generator.cpp" />
+    <ClCompile Include="..\src\discovery\runtime_preset_metadata.cpp" />
+    <ClCompile Include="..\src\input\wipe_motion_controller.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\backends\reshade\present_interval_backend.hpp" />
+    <ClInclude Include="..\src\discovery\d3d11_runtime_preset.hpp" />
+    <ClInclude Include="..\src\discovery\d3d12_runtime_preset.hpp" />
+    <ClInclude Include="..\src\discovery\d3d12_runtime_preset_bundle.hpp" />
+    <ClInclude Include="..\src\discovery\resource_chain_candidates.hpp" />
+    <ClInclude Include="..\src\discovery\resource_chain_recurrence.hpp" />
+    <ClInclude Include="..\src\discovery\resource_chain_site_policy.hpp" />
+    <ClInclude Include="..\src\discovery\d3d11_resource_chain_adapter.hpp" />
+    <ClInclude Include="..\src\discovery\d3d11_resource_trace.hpp" />
+    <ClInclude Include="..\src\discovery\d3d12_runtime_bundle_selector.hpp" />
+    <ClInclude Include="..\src\discovery\runtime_candidate_selector.hpp" />
+    <ClInclude Include="..\src\discovery\runtime_cluster_matcher.hpp" />
+    <ClInclude Include="..\src\discovery\runtime_preset_metadata.hpp" />
+    <ClInclude Include="..\src\input\wipe_motion_controller.hpp" />
+    <ClInclude Include="..\src\diagnostics\session_breadcrumb.hpp" />
+  </ItemGroup>
+  <Import Project="..\src\discovery\d3d11_native_hooks.props" />
+  <Import Project="..\src\diagnostics\logging.props" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

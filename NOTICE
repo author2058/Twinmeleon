@@ -1,0 +1,13 @@
+Twinmeleon
+Copyright 2026 Twinmeleon contributors
+
+Twinmeleon's own code is licensed under the Apache License, Version 2.0.
+Third-party code and components retain their own licenses and notices.
+See THIRD_PARTY_NOTICES.txt in the program package and the licenses in
+resources/runtime/LICENSES and resources/components/obs-spout2.
+
+Wordmark artwork was created using the OFL-1.1 font Zihun Biantaoti.
+The font file is not included in the program package.
+
+This license does not grant trademark rights beyond the permissions
+provided by section 6 of the Apache License, Version 2.0.

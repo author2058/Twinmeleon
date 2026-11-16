@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "completedRetentionDays": 7,
+  "maxCompletedRuns": 8,
+  "maxTempBytes": 3000000000,
+  "maxWorktreeSteadyBytes": 6000000000,
+  "maxWorktreeDynamicBytes": 10000000000
+}

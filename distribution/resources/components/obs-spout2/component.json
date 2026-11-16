@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "obs-spout2-1.15.0",
+  "version": "1.15.0",
+  "publisher": "Off World Live Limited",
+  "license": "GPL-2.0",
+  "minimumObsVersion": "33.0",
+  "architecture": "x64",
+  "sourceCommit": "6fcd49fe04820087b08f0906f3521bf02ff832cf",
+  "spoutSourceCommit": "a26f74a11d43ef74778d73b6741d6805462702c0",
+  "releaseUrl": "https://github.com/Off-World-Live/obs-spout2-plugin/releases/tag/1.15.0",
+  "files": [
+    {
+      "role": "portable",
+      "file": "portable.zip",
+      "originalFileName": "win-spout-1.15.0-windows-x64-portable.zip",
+      "sha256": "5439c9dbf544c1dfed8de8462eff4a75a68f73546dfe453bfcf8b60e1488913f",
+      "bytes": 1079752
+    },
+    {
+      "role": "source",
+      "file": "source.zip",
+      "originalFileName": "obs-spout2-1.15.0-complete-source.zip",
+      "sha256": "367504ca2d6f5d0f65e53309f543b53dacbe686170bf22ba8aa516238ccb40ea",
+      "bytes": 23565448
+    },
+    {
+      "role": "license",
+      "file": "LICENSE.txt",
+      "originalFileName": "LICENSE.obs-spout2-1.15.0.txt",
+      "sha256": "e56b3fb105342028222efe8cacfefd7ed23d26bc296617e86b0480d1236e04d4",
+      "bytes": 19562
+    }
+  ]
+}

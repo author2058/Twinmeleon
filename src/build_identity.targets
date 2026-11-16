@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <TwmnRepository>$(MSBuildThisFileDirectory)..\.</TwmnRepository>
+    <TwmnIdentityTool>$(MSBuildThisFileDirectory)..\tools\prepare-build-identity.ps1</TwmnIdentityTool>
+  </PropertyGroup>
+  <Target Name="TwmnCaptureBuildContext" BeforeTargets="Link">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(TwmnIdentityTool)&quot; -Action Snapshot -Root &quot;$(TwmnRepository)&quot; -Directory &quot;$(IntDir).&quot; -Target &quot;$(TargetPath)&quot; -ContextFile &quot;$(TwmnBuildContext)&quot;" />
+  </Target>
+  <Target Name="TwmnPrepareBuildIdentity" AfterTargets="Link">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(TwmnIdentityTool)&quot; -Action Complete -Root &quot;$(TwmnRepository)&quot; -Directory &quot;$(IntDir).&quot; -Target &quot;$(TargetPath)&quot;" />
+  </Target>
+</Project>

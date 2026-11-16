@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Compile the same pinned hook implementation for the diagnostic and its
+       isolated test. No package install scripts or prebuilt third-party DLLs. -->
+  <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\reshade\deps\minhook\src\buffer.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\reshade\deps\minhook\src\hook.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\reshade\deps\minhook\src\trampoline.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\reshade\deps\minhook\src\hde\hde64.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Update="$(MSBuildThisFileDirectory)..\..\third_party\reshade\deps\minhook\src\**\*.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+  </ItemGroup>
+</Project>

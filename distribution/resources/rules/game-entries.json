@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "games": [
+    {
+      "entries": [
+        "bin/x64/Cyberpunk2077.exe"
+      ]
+    },
+    {
+      "entries": [
+        "bin/x64/witcher3.exe",
+        "bin/x64_dx12/witcher3.exe"
+      ]
+    },
+    {
+      "entries": [
+        "bin/bg3.exe",
+        "bin/bg3_dx11.exe"
+      ]
+    },
+    {
+      "entries": [
+        "Control_DX11.exe",
+        "Control_DX12.exe"
+      ]
+    },
+    {
+      "entries": [
+        "Subnautica.exe"
+      ]
+    },
+    {
+      "entries": [
+        "SubnauticaZero.exe"
+      ]
+    },
+    {
+      "entries": [
+        "Binaries/NMS.exe"
+      ]
+    },
+    {
+      "entries": [
+        "valheim.exe"
+      ]
+    },
+    {
+      "entries": [
+        "bin/Win64/KingdomCome.exe"
+      ]
+    },
+    {
+      "entries": [
+        "bin/Win64MasterMasterSteamPGO/KingdomCome.exe"
+      ]
+    },
+    {
+      "entries": [
+        "Phoenix/Binaries/Win64/HogwartsLegacy.exe"
+      ]
+    },
+    {
+      "entries": [
+        "b1/Binaries/Win64/b1-Win64-Shipping.exe"
+      ]
+    }
+  ]
+}
