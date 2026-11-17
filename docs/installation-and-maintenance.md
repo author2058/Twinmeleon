@@ -54,11 +54,11 @@ To move the workspace, use its change-folder control in the **Plugins** tab. It 
 To update the shared program without choosing a game:
 
 1. Close all games using Twinmeleon.
-2. Extract a complete new program ZIP and open Setup.bat.
+2. Extract the complete new ZIP to a folder outside the game directory and open its Setup.bat.
 3. Select **Install, update or repair → Update Twinmeleon only**.
 4. Wait for completion. Setup also updates its managed files in registered games; selections, environments, models, TWAB files, and preferences are kept.
 
-A game configured to use a separate program version keeps that version. For a missing game connection or incomplete installation, use **Install, update or repair** and select that game. If the package itself is incomplete, extract it again before repairing.
+A game configured to use a separate program version keeps that version. For a missing game connection or incomplete installation, use **Install, update or repair** and select that game. If the package itself is incomplete, extract it again outside the game directory before repairing.
 
 Twinmeleon checks and updates its own environment host before starting a plugin. It preserves the plugin's files and configuration; this is not an automatic update of the third-party plugin or model.
 
@@ -100,7 +100,7 @@ If originals were never saved or have disappeared, setup removes files and refer
 - **Uninstall Twinmeleon from this PC** requires removing its game connections first. Settings and the workspace remain unless workspace deletion is explicitly confirmed.
 - Neither operation requires selecting a game. Installation, copy, and removal records in **Operations** survive both operations.
 
-After installation, the downloaded package may be deleted; the installed **Setup** directory retains the maintenance tools. Keep a complete program ZIP available when repairing damaged shared files.
+After installation, the downloaded package may be deleted; the installed **Setup** directory retains the maintenance tools. Keep a complete ZIP available when repairing damaged shared files.
 
 ## Remove the optional OBS receiver
 
@@ -108,7 +108,7 @@ After installation, the downloaded package may be deleted; the installed **Setup
 2. Open Setup.bat and choose **Manage OBS Spout2 plugin → Uninstall**.
 3. Confirm the removal. Accept Windows permission if protected plugin files require it, or cancel to leave them unchanged.
 
-Setup removes recognized Spout2 files and matching old installation registrations, preserving OBS scenes, profiles, and other plugins. The receiver is an independent Off World Live GPL v2 component. Its official binaries, complete corresponding source, and licenses are in the program ZIP's `resources/components/obs-spout2`; the source need not be installed into OBS, and its GPL rights are independent of Twinmeleon's Apache-2.0 license.
+Setup removes recognized Spout2 files and matching old installation registrations, preserving OBS scenes, profiles, and other plugins. The receiver is an independent Off World Live GPL v2 component. Its official binaries, complete corresponding source, and licenses are in the ZIP's `resources/components/obs-spout2`; the source need not be installed into OBS, and its GPL rights are independent of Twinmeleon's Apache-2.0 license.
 
 ## Collect information for support
 

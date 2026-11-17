@@ -6,7 +6,7 @@ Twinmeleon is a ReShade add-on that brings two target-plugin setups into the sam
 
 ## Features
 
-- ✅ **Two target plugins, one game session** — compare different target plugins, two versions, or two configurations while exploring the same scene.
+- ✅ **Two target plugins, one scene and source frame** — compare different target plugins, versions, or settings from the same game frame, keeping the scene, camera, and motion aligned.
 - ✅ **A comparison view for every detail** — move an interactive wipe, switch between full A and B, or arrange images side by side and top to bottom.
 - ✅ **Independent player and audience layouts** — keep a comfortable view for play while sending a dedicated comparison to OBS through Spout2.
 - ✅ **Separate target-plugin environments** — keep each installation and its settings together, create copies, and switch the selected environments from the panel.
@@ -20,13 +20,13 @@ Twinmeleon is a ReShade add-on that brings two target-plugin setups into the sam
 - The target plugins to compare, their required models and dependencies, and a GPU and driver meeting their requirements.
 - A game whose rules permit graphics add-ons. Close the game before setup.
 
-> **Anti-cheat risk:** injecting graphics add-ons into a game with anti-cheat protection may result in an account ban. Read the game's rules and acknowledge the risk before installation.
+> **Anti-cheat risk**: injecting graphics add-ons into a game with anti-cheat protection may result in an account ban. Read the game's rules and acknowledge the risk before installation.
 
 ## Get started
 
 ### 1. Install Twinmeleon
 
-1. Extract this complete program archive and open the `Twinmeleon` folder.
+1. Extract the complete ZIP to a folder outside the game directory and open the extracted `Twinmeleon` folder.
 2. Open **Setup.bat** and select **Install, update or repair**. Use the arrow keys to move and **Enter** to confirm.
 3. Select the game from the installed-game list and confirm its program directory.
 4. Follow the setup prompts to confirm the installation settings and complete installation.
@@ -72,6 +72,7 @@ Customize bindings in the panel's settings and layout controls. The panel shows 
 
 - [Installation and maintenance](https://github.com/author2058/Twinmeleon/blob/main/docs/installation-and-maintenance.md) — game discovery, existing ReShade, updates, repair, removal, and logs.
 - [Comparison and output](https://github.com/author2058/Twinmeleon/blob/main/docs/comparison-and-output.md) — target-plugin controls, layouts, labels, screenshots, and other comparison sources.
+- [Technical overview](https://github.com/author2058/Twinmeleon/blob/main/docs/technical-overview.md) — the three comparison modes, source-frame alignment, plugin hosts, and audience rendering.
 - [Compatibility and known limitations](https://github.com/author2058/Twinmeleon/blob/main/docs/known-issues.md) — supported configurations and current boundaries.
 - [Building from source](https://github.com/author2058/Twinmeleon/blob/main/docs/building.md) and [contributing](https://github.com/author2058/Twinmeleon/blob/main/CONTRIBUTING.md).
 
@@ -79,4 +80,4 @@ Share results, ask questions, and help shape the next improvements through [GitH
 
 ## License
 
-Twinmeleon's own code is licensed under [Apache-2.0](resources/runtime/LICENSES/Twinmeleon.txt). Third-party components retain their licenses; see [NOTICE](resources/runtime/LICENSES/Twinmeleon-NOTICE.txt) and the program archive's license files. The included official OBS Spout2 receiver is supplied as a separate GPL component with its complete corresponding source and licenses.
+Twinmeleon's own code is licensed under [Apache-2.0](resources/runtime/LICENSES/Twinmeleon.txt). Third-party components retain their licenses; see [NOTICE](resources/runtime/LICENSES/Twinmeleon-NOTICE.txt) and the ZIP's license files. The included official OBS Spout2 receiver is supplied as a separate GPL component with its complete corresponding source and licenses.

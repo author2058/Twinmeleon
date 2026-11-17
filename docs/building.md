@@ -1,6 +1,6 @@
 # Building from source
 
-The program targets Windows x64. Ordinary users should use the prebuilt program archive; no compiler is required to install or run it.
+The program targets Windows x64. Ordinary users should use the prebuilt ZIP; no compiler is required to install or run it.
 
 ## Requirements
 
@@ -21,12 +21,12 @@ The add-on can also be built directly with MSBuild using `src/backends/reshade/T
 
 ## Supplied ReShade runtime
 
-The program archive uses ReShade 6.8.0 with the input patch at `tools/reshade-runtime/packaged-desktop-input.patch`. The pinned upstream source and patch are provided; the patch prevents duplicate text from packaged Win32 desktop input paths. Building this separate runtime also requires Python with Jinja2 3.x and MarkupSafe. Run `tools/build-reshade-runtime.ps1`; the script does not install Python packages. Its output is `build/reshade-runtime/Twinmeleon.ReShade.dll`.
+The ZIP uses ReShade 6.8.0 with the input patch at `tools/reshade-runtime/packaged-desktop-input.patch`. The pinned upstream source and patch are provided; the patch prevents duplicate text from packaged Win32 desktop input paths. Building this separate runtime also requires Python with Jinja2 3.x and MarkupSafe. Run `tools/build-reshade-runtime.ps1`; the script does not install Python packages. Its output is `build/reshade-runtime/Twinmeleon.ReShade.dll`.
 
 ## Tests and packaging
 
 CPU/unit tests use `tests/Twinmeleon.UnitTests.vcxproj`. Runtime/GPU test options on the host build script need suitable local hardware. Do not run game-dependent tests without preparing their required environment.
 
-`tools/build-release-package.ps1` assembles the installer after the add-on, host, supplied ReShade runtime, and optional OBS component are available. Use `-ObsComponentDirectory <directory>` with the `resources/components/obs-spout2` directory from a program archive. It contains `portable.zip`, `source.zip`, and `LICENSE.txt`; each must match the hashes in `component.json`. This component is not linked into Twinmeleon. Its complete source and licenses are included in the program archive.
+`tools/build-release-package.ps1` assembles the installer after the add-on, host, supplied ReShade runtime, and optional OBS component are available. Use `-ObsComponentDirectory <directory>` with the `resources/components/obs-spout2` directory from the ZIP. It contains `portable.zip`, `source.zip`, and `LICENSE.txt`; each must match the hashes in `component.json`. This component is not linked into Twinmeleon. Its complete source and licenses are included in the ZIP.
 
 No game, NR model, graphics driver, proprietary NVIDIA SDK, or private development history is required or included in the project source. Runtime dependencies installed by a plugin remain governed by that plugin and its suppliers.
