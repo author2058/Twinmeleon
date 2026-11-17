@@ -1,4 +1,6 @@
-# Twinmeleon（孪色龙）
+<h1 align="center">
+  <img src="docs/assets/readme-logo.png" height="48" alt="">&nbsp;&nbsp;<img src="docs/assets/readme-wordmark-zh.png" height="48" alt="孪色龙 Twinmeleon">
+</h1>
 
 孪色龙 Twinmeleon 是一款基于 ReShade 的游戏画面对比插件，让两套目标插件在同一次游戏会话中运行，直接比较不同作者、版本与参数下的神经渲染等画面效果。借助可交互的 A/B 布局和独立观众输出，玩家可以看清值得关注的细节，创作者也能把差异清楚地录下、直播和分享。
 

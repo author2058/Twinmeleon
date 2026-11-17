@@ -1,4 +1,6 @@
-# Twinmeleon
+<h1 align="center">
+  <img src="docs/assets/readme-logo.png" height="48" alt="">&nbsp;&nbsp;<img src="docs/assets/readme-wordmark-en.png" height="48" alt="Twinmeleon">
+</h1>
 
 Twinmeleon is a ReShade add-on that brings two target-plugin setups into the same game session, making neural rendering and other graphics enhancements easy to compare across authors, versions, and settings. Interactive A/B views and a separate audience output help players see the details that matter and give creators a clear way to share them.
 
