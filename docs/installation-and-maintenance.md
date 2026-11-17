@@ -115,6 +115,6 @@ Setup removes recognized Spout2 files and matching old installation registration
 1. Note the game, DirectX version, GPU and driver, plugin versions, selected comparison source, and steps that caused the problem.
 2. Open the log directory from Twinmeleon's **Plugins** tab and locate the game's **ReShade.log**.
 3. For installation or removal errors, use the operation-log path shown by setup instead.
-4. Check the files for personal information before sharing the relevant logs through the [support channels](../README.md#help-and-further-reading).
+4. Check the files for personal information before sharing the relevant logs through the [support channels](../README.md#documentation-and-community).
 
 If automatic plugin loading prevents startup, hold **Ctrl+Alt** during game startup to skip loading for that launch. Saved selections remain available to change in the panel.

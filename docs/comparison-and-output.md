@@ -4,9 +4,7 @@
 
 ## Prepare a plugin environment
 
-Install the plugin into the environment created by Twinmeleon, using its Twinmeleon.NgxHost.exe when a third-party installer asks for a game program. Keep each comparison lane's plugin, models, and configuration independent. Creating a copy is useful for comparing two settings without changing the first environment.
-
-The optional plugin collection has its own **Install.bat**. Run it only after installing Twinmeleon. It reads the saved workspace and installed host, creates its example environments, and does not start plugins or overwrite existing environments with the same identity. Installations retain the plugins' initial settings; open their own panels to enable NR where needed. Follow the collection's README for its versions, dependencies, and reinstallation steps.
+Install the target plugin into the environment created by Twinmeleon, using its Twinmeleon.NgxHost.exe when a third-party installer asks for a game program. Keep each comparison lane's target plugin, models, and configuration independent. Creating a copy is useful for comparing two settings without changing the first environment.
 
 Changing a plugin's selection in Twinmeleon does not install it. Refreshing the environment list does not replace already loaded plugins. Choose **Apply changes** after selecting the desired environments.
 
