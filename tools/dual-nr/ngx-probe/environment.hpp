@@ -197,13 +197,23 @@ inline Environment Read(const std::filesystem::path& workspace,const std::string
     const auto runtime=runtime_override.empty()?twinmeleon::installation::runtime_root():runtime_override;
     result.helper=runtime/L"ngx-probe"/L"Twinmeleon.NgxHost.exe";result.driver_map=runtime/L"compatibility"/L"driver-info.bin";
     const auto entry=Wide(startup_entry);if(std::filesystem::path(entry).is_absolute())throw std::runtime_error("Startup entry must be a package-relative selection");
-    const auto selected=ngx_entry::Automatic(runtime,result.package_directory,startup_entry.empty()?std::filesystem::path{}:(result.package_directory/entry).lexically_normal());
+    const auto own_directory=workspace/L"environments"/Wide(id);
+    std::filesystem::path prepared_dependency;
+    if(result.package_directory==own_directory) {
+        const std::filesystem::path source(Wide(fields["dlssSource"]));
+        const auto library=result.package_directory/dependencies::library_name;
+        // An installer can replace this exact filename. The old source record
+        // only excludes it while the current contents still match that source.
+        if(source.is_absolute() && std::filesystem::is_regular_file(source) &&
+            twinmeleon::installation::same_component(source,library))prepared_dependency=library;
+    }
+    const auto selected=ngx_entry::Automatic(runtime,result.package_directory,
+        startup_entry.empty()?std::filesystem::path{}:(result.package_directory/entry).lexically_normal(),prepared_dependency);
     result.bootstrap_entry=selected.entry;result.entry_alias_source=selected.alias_source;result.startup_contract=selected.contract;result.entry_error=selected.error;
     result.startup_candidates=selected.candidates;result.needs_entry_selection=selected.needs_selection;
     result.reshade_ui=selected.reshade_ui || ConfiguredReShadeEffects(result.working_directory,result.package_directory);
     // Only a managed, host-only directory is an uninitialized installation.
     // An installed but unsupported DLL remains an error, not onboarding.
-    const auto own_directory=workspace/L"environments"/Wide(id);
     result.uninitialized=selected.error.starts_with("No supported native Windows proxy or ReShade add-on startup entry:")
         && result.package_directory==own_directory && result.working_directory==own_directory && HostOnlyInstallation(own_directory);
     result.device_proxy=selected.device;result.device_proxy_discovered=true;result.api_runtime=selected.api;

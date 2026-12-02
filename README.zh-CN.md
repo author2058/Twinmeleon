@@ -74,7 +74,7 @@
 
 - [安装与维护](docs/installation-and-maintenance.zh-CN.md)：游戏目录识别、已有 ReShade、更新、修复、移除和日志。
 - [比较与输出](docs/comparison-and-output.zh-CN.md)：目标插件操作、布局、标签、截图及其他比较来源。
-- [技术概要](docs/technical-overview.zh-CN.md)：三个比较模式、同源帧、目标插件宿主和观众画面的处理原理。
+- [技术概要](docs/technical-overview.zh-CN.md)：三个比较模式、同源帧、目标插件宿主、观众画面的处理原理，以及性能开销与 fps 统计方式。
 - [兼容性与已知限制](docs/known-issues.md)：适用配置与当前能力边界。
 - [源码构建](docs/building.md)及[贡献说明](CONTRIBUTING.md)。
 

@@ -57,7 +57,7 @@ inline void Process(reshade::api::effect_runtime* runtime,const Inputs& input,co
                     unsigned stage=present_stage,reshade::api::resource_usage color_state=reshade::api::resource_usage::render_target,
                     const char* boundary="reshade_begin_effects",
                     const twinmeleon::downstream_replay::boundary_frame* independent=nullptr,bool independent_bootstrap=false,bool source_effects=false,
-                    ID3D12CommandQueue* application_queue=nullptr) {
+                    ID3D12CommandQueue* application_queue=nullptr,unsigned long long scene_frame=0) {
     segment.evaluation=++frames;
     auto* api_queue=runtime->get_command_queue();if(!application_queue)api_queue->flush_immediate_command_list();
     ID3D12CommandQueue* queue=nullptr;
@@ -68,7 +68,9 @@ inline void Process(reshade::api::effect_runtime* runtime,const Inputs& input,co
     } else {
         queue=ngx_source11::bridge->queue.Get();
     }
-    ngx_source::FrameParameters parameters;parameters.input_stage=stage;
+    if(stage==present_stage && ngx_source::staged_transport && ngx_source::session)
+        ngx_source::session->BeginScene();
+    ngx_source::FrameParameters parameters;parameters.input_stage=stage;parameters.scene_frame=scene_frame;
     if(independent)parameters.independent_scene=*independent;
     parameters.independent_bootstrap=independent_bootstrap;
     parameters.independent_layout=independent || independent_bootstrap;

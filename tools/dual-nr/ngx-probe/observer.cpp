@@ -1284,6 +1284,8 @@ void LateScene(reshade::api::effect_runtime* runtime,reshade::api::command_list*
     std::scoped_lock lifecycle_lock(ngx_source::lifecycle_mutex);
     if(ngx_source::staged_transport) {
         if(scene_resume_pending!=runtime)return;
+        // Offscreen render_effects calls do not finish this back buffer's scene.
+        if(rtv.handle && runtime->get_device()->get_resource_from_view(rtv)!=runtime->get_current_back_buffer())return;
         scene_resume_pending=nullptr;
         NativeScene(runtime,rtv,ngx_host::effects_stage,reshade::api::resource_usage::render_target,"reshade_begin_effects",true);
     } else NativeScene(runtime,rtv,ngx_host::present_stage,reshade::api::resource_usage::render_target,"reshade_begin_effects",true);

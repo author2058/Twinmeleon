@@ -38,6 +38,28 @@ struct LaneInputContract {
     }
     static LaneInputContract Combined() { return {7u,true}; }
 };
+// Stage-0 can return the base upscale even when a lane's comparison image
+// comes from a later stage. Latch the completed scene, including a Present
+// write that the same lane's FX pass only passes through.
+class ComparisonOutputStages {
+    unsigned next_ngx_=0,scene_ngx_=0,scene_present_=0,last_late_=0;
+public:
+    void ResetLane(unsigned lane) {
+        const auto keep=~(1u<<lane);
+        next_ngx_&=keep;scene_ngx_&=keep;scene_present_&=keep;last_late_&=keep;
+    }
+    bool NeedsNgxLayout(unsigned returned,unsigned compared) const {
+        return (returned&compared&~last_late_)!=0;
+    }
+    void NgxReturned(unsigned lanes) {next_ngx_|=lanes;}
+    void BeginScene() {
+        scene_ngx_=next_ngx_;next_ngx_=0;scene_present_=0;
+    }
+    void PresentReturned(unsigned lanes) {scene_present_=lanes;}
+    void CompleteScene(unsigned effects) {
+        last_late_=(last_late_&~scene_ngx_)|scene_present_|effects;
+    }
+};
 inline unsigned Consumers(const std::array<LaneInputContract,2>& contracts,unsigned lanes,unsigned stage,unsigned awaiting_effects=0) {
     unsigned mask=0;
     for(unsigned i=0;i<lanes;++i) {

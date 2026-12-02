@@ -74,7 +74,7 @@ Customize bindings in the panel's settings and layout controls. The panel shows 
 
 - [Installation and maintenance](docs/installation-and-maintenance.md) — game discovery, existing ReShade, updates, repair, removal, and logs.
 - [Comparison and output](docs/comparison-and-output.md) — target-plugin controls, layouts, labels, screenshots, and other comparison sources.
-- [Technical overview](docs/technical-overview.md) — the three comparison modes, source-frame alignment, plugin hosts, and audience rendering.
+- [Technical overview](docs/technical-overview.md) — the three comparison modes, source-frame alignment, plugin hosts, audience rendering, performance costs, and fps calculation.
 - [Compatibility and known limitations](docs/known-issues.md) — supported configurations and current boundaries.
 - [Building from source](docs/building.md) and [contributing](CONTRIBUTING.md).
 

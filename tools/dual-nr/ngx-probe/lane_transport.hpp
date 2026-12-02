@@ -28,6 +28,8 @@ struct FrameParameters {
     std::uint64_t audience_constants_serial=0;
     ngx_parameters::Frame frame;
     unsigned width=0,height=0,input_stage=0;
+    unsigned long long scene_frame=0;
+    unsigned continued_present=0;
     DXGI_FORMAT depth_read_format=DXGI_FORMAT_UNKNOWN;
     std::vector<ComPtr<ID3D12Resource>> resources;
     std::vector<ComPtr<ID3D12Resource>> observations;

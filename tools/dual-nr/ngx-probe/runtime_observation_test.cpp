@@ -64,6 +64,28 @@ int wmain(int argc,wchar_t** argv) {
         auto modules=ngx_package::Inspect(package);
         const auto model=std::find_if(modules.begin(),modules.end(),[](const auto& m){return m.path.filename()==L"model-like.custom";});
         assert(model!=modules.end() && model->NgxCallerInterface() && !ngx_entry::ProxyApi(*model));
+        {
+            const auto seeded=root/L"environments"/L"prepared-sr";
+            std::filesystem::create_directories(seeded);
+            const auto dependency=seeded/ngx_environment::dependencies::library_name;
+            std::filesystem::copy_file(model->path,dependency,std::filesystem::copy_options::overwrite_existing);
+            std::filesystem::copy_file(argv[0],seeded/L"Twinmeleon.NgxHost.exe",std::filesystem::copy_options::overwrite_existing);
+            ngx_environment::WriteEnvironmentFields(seeded/L"environment.ini",{
+                {"format","2"},{"id","prepared-sr"},{"packageDirectory","environments/prepared-sr"},
+                {"dlssSource",input_probe::Utf8(model->path.native())}});
+            const auto empty=ngx_environment::Read(root,"prepared-sr");
+            assert(empty.uninitialized && !empty.UnavailableReason().empty() && empty.startup_candidates.empty());
+            const auto addon=seeded/L"installed.addon64";
+            std::filesystem::copy_file(root/L"injection-only.custom",addon,std::filesystem::copy_options::overwrite_existing);
+            const auto installed=ngx_environment::Read(root,"prepared-sr");
+            assert(!installed.uninitialized && installed.UnavailableReason().empty() && installed.startup_candidates.size()==1 &&
+                installed.startup_candidates.front()==addon.filename() && installed.bootstrap_entry.empty());
+            std::filesystem::remove(addon);
+            std::filesystem::copy_file(root/L"injection-only.custom",dependency,std::filesystem::copy_options::overwrite_existing);
+            const auto replaced=ngx_environment::Read(root,"prepared-sr");
+            assert(!replaced.uninitialized && replaced.UnavailableReason().empty() && replaced.bootstrap_entry==dependency);
+            std::cout<<"prepared game dependency and same-name plugin replacement passed"<<std::endl;
+        }
         assert(!ngx_entry::Unique(std::vector<ngx_package::Module>{*model},ngx_entry::ProxyApi,"proxy").error.empty());
         assert(!ngx_entry::Device(root,root/L"missing-package","ngx-proxy",false).error.empty());
         auto optional_factory=*std::find_if(modules.begin(),modules.end(),[](const auto& m){return m.GraphicsProvider();});

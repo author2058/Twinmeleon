@@ -70,4 +70,13 @@ During play, Twinmeleon matches that description to the current command stream a
 
 Automatic candidate selection provides an initial live preview. The selected images can be inspected and adjusted before saving the TWAB. This mode obtains its A/B pair from the game's own effect pipeline; the pair then uses the same display and audience composition as the other modes.
 
+## Performance and fps
+
+Resource use during comparison comes from the game, the selected target plugins, and Twinmeleon's comparison workflow. Parallel work and synchronization waits together affect the time taken by each frame.
+
+- **Game and target-plugin processing**: the game continues rendering the scene while each host runs its selected target plugin. CPU, GPU, and video-memory use vary with game settings, target plugins, models, and processing resolution.
+- **Transfer, synchronization, and composition**: Twinmeleon transfers and retains the comparison images on the GPU, coordinates progress between the game and hosts, and composes layouts, labels, and overlays. This adds CPU and GPU work and video-memory use, depending on the comparison source, image dimensions, formats, and processing stages.
+- **Audience output and game-effect replay**: an independent audience layout requires additional image composition. Enabling game-effect replay also runs downstream game processing for the separate lane images. Output resolution, the selected layout, and the replayed effects determine this part of the workload.
+- **Panel fps**: the panel uses the current ReShade UI's frame counter and clock, dividing the frames counted during a sample by the elapsed seconds. Each sampling interval lasts at least 0.1 seconds, and the result is displayed as a whole number.
+
 For practical steps, see [comparison and output](comparison-and-output.md). Current support boundaries are listed in [known limitations](known-issues.md).

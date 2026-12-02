@@ -93,10 +93,20 @@ export function analyzeJoint(input,rows,errors,checks) {
   const sources=new Map(snapshots.map(row=>[`${row.generation}/${row.evaluation}`,row]));
   const pairs=rows.filter(row=>row.event==='frame_pair');
   const boundaryOutputs=contract.result_strategy==='source_boundary_outputs';
-  if(pairs.length!==(boundaryOutputs?snapshots:snapshots.filter(row=>row.input_stage===contract.comparison_stage)).length)errors.push('Comparison publication differs from the selected source boundaries');
+  const deferred=new Map();
+  if(boundaryOutputs)for(const row of rows.filter(row=>row.event==='boundary_layout_deferred')) {
+    const key=`${row.generation}/${row.evaluation}`;
+    const source=sources.get(key);
+    if(deferred.has(key) || !source || source.source_sequence!==row.source_sequence ||
+      source.input_stage!==row.input_stage || ![0,1].includes(row.input_stage) || !row.target || (row.input_stage===1 && !row.scene_frame))
+      errors.push(`Invalid deferred source boundary ${key}`);
+    deferred.set(key,row);
+  }
+  const expectedPairs=boundaryOutputs?snapshots.length-deferred.size:snapshots.filter(row=>row.input_stage===contract.comparison_stage).length;
+  if(pairs.length!==expectedPairs)errors.push('Comparison publication differs from the selected source boundaries');
   for(const pair of pairs) {
     const source=sources.get(`${pair.generation}/${pair.evaluation}`);
-    if(!source || pair.input_stage!==(boundaryOutputs?source.input_stage:contract.comparison_stage) || !pair.a || !pair.b || source.sequence>=pair.sequence)errors.push(`Pair ${pair.generation}/${pair.evaluation} has no matching selected input`);
+    if(!source || deferred.has(`${pair.generation}/${pair.evaluation}`) || pair.input_stage!==(boundaryOutputs?source.input_stage:contract.comparison_stage) || !pair.a || !pair.b || source.sequence>=pair.sequence)errors.push(`Pair ${pair.generation}/${pair.evaluation} has no matching selected input`);
   }
   for(const frame of rows.filter(row=>row.event==='late_frame')) {
     const source=sources.get(`${frame.generation}/${frame.evaluation}`);
@@ -169,15 +179,20 @@ export function analyzeJoint(input,rows,errors,checks) {
   const selections=rows.filter(row=>row.event==='lane_output_selected');
   if(observed) {
     if(!boundaryOutputs && (contract.comparison_stage!==1 || pairs.some(row=>row.input_stage!==1)))errors.push('Legacy joint comparison differs from its late-only contract');
+    const compositions=rows.filter(row=>row.event==='boundary_composition');
     if(boundaryOutputs) {
-      const compositions=rows.filter(row=>row.event==='boundary_composition');
       if(compositions.length!==pairs.length)errors.push('Actual source-boundary composition evidence is incomplete');
       for(const pair of pairs) {
         const source=sources.get(`${pair.generation}/${pair.evaluation}`);
         const composed=compositions.find(row=>row.generation===pair.generation && row.evaluation===pair.evaluation);
+        const carried=composed?.continued_present_sequence && deferred.get(`${pair.generation}/${composed.continued_present_sequence}`);
+        if(composed?.continued_present_sequence && (!carried || carried.input_stage!==1 || composed.input_stage!==2 ||
+          carried.evaluation>=pair.evaluation || !composed.scene_frame || carried.scene_frame!==composed.scene_frame || carried.target!==composed.target))
+          errors.push(`Pair ${pair.generation}/${pair.evaluation} used Present output outside its scene`);
         const prior=snapshots.filter(row=>row.generation===pair.generation && row.evaluation<pair.evaluation);
         const previousLate=prior.findLast(row=>row.input_stage===(split?2:1));
-        const early=prior.findLast(row=>(row.input_stage===0 || (split && row.input_stage===1)) && row.evaluation>(previousLate?.evaluation??0));
+        const early=compositions.findLast(row=>row.generation===pair.generation && row.evaluation<pair.evaluation &&
+          (row.input_stage===0 || (split && row.input_stage===1)) && row.evaluation>(previousLate?.evaluation??0));
         if(!composed || composed.input_stage!==source?.input_stage || composed.source_sequence!==source?.source_sequence ||
           composed.display_space!==(source?.input_stage>0 && Boolean(early)) || composed.early_display_sequence!==(source?.input_stage>0?early?.evaluation??0:0) || composed.sequence>=pair.sequence)
           errors.push(`Pair ${pair.generation}/${pair.evaluation} lacks its own source-boundary return/layout identity`);
@@ -195,8 +210,12 @@ export function analyzeJoint(input,rows,errors,checks) {
       const current=evidence.get(`${chosen.generation}/${chosen.lane}/${chosen.evaluation}`);
       const priorEarly=snapshots.findLast(row=>row.generation===chosen.generation && row.input_stage===0 && row.evaluation<chosen.evaluation);
       const earlier=priorEarly && evidence.get(`${chosen.generation}/${chosen.lane}/${priorEarly.evaluation}`);
-      const stage=boundaryOutputs?source?.input_stage:current?.writes?1:earlier?.writes?0:1;
-      const selected=boundaryOutputs?current:stage?current:earlier;
+      const composed=compositions.find(row=>row.generation===chosen.generation && row.evaluation===chosen.evaluation);
+      const continued=composed?.continued_present_sequence && source?.input_stage===2 && !current?.writes
+        ? evidence.get(`${chosen.generation}/${chosen.lane}/${composed.continued_present_sequence}`) : null;
+      const usePresent=continued?.input_stage===1 && continued.writes;
+      const stage=boundaryOutputs?usePresent?1:source?.input_stage:current?.writes?1:earlier?.writes?0:1;
+      const selected=boundaryOutputs?usePresent?continued:current:stage?current:earlier;
       if((!boundaryOutputs && source?.input_stage!==1) || !selected || chosen.input_stage!==stage || chosen.writes!==selected.writes ||
         chosen.source_sequence!==selected.source_sequence || chosen.result_sequence!==selected.sequence ||
         chosen.native_passthrough!==(selected.writes===0) || !chosen.resource || !chosen.width || !chosen.height || !chosen.format)

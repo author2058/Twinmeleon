@@ -123,6 +123,7 @@ struct HostStartup {
         // until the worker has closed its host. PollLanes then clears the UI;
         // resetting it here invalidates a consumption event still in flight.
         session->lifecycle_busy[index]=true;activated=false;
+        session->layout_stages.ResetLane(index);
         progress.ResetLane(index,{0,false});
         auto importing=std::move(imports[index]);const auto first=session->completed+1;
         lane_work[index]=std::async(std::launch::async,[index,first,importing=std::move(importing)]() mutable {
@@ -137,6 +138,7 @@ struct HostStartup {
     void StartLane(unsigned index,std::function<void(Session&,unsigned)> start) {
         session->CompleteReturn();
         session->lifecycle_busy[index]=true;activated=false;
+        session->layout_stages.ResetLane(index);
         progress.lanes=lane_count;progress.ResetLane(index,input_contracts[index]);
         const auto first=session->completed+1;
         lane_work[index]=std::async(std::launch::async,[index,first,start=std::move(start)] {

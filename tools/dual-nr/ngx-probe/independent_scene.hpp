@@ -126,6 +126,6 @@ inline void ProcessScene(reshade::api::effect_runtime* runtime,const Inputs& inp
         bootstrap=true;
     }
     if(independent.epoch && ngx_source::session)ngx_source::session->independent_scene_ready=true;
-    Process(runtime,input,Bind(runtime,input),stage,state,boundary,independent.epoch?&independent:nullptr,bootstrap,source_effects,application_queue);
+    Process(runtime,input,Bind(runtime,input),stage,state,boundary,independent.epoch?&independent:nullptr,bootstrap,source_effects,application_queue,game_frame);
 }
 }

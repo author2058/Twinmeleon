@@ -102,11 +102,21 @@ inline std::pair<const wchar_t*,const char*> AliasContract(const ngx_package::Mo
         if(module.Has(pair.second))return pair;
     return {};
 }
-inline Startup Automatic(const std::filesystem::path& workspace,const std::filesystem::path& package,const std::filesystem::path& explicit_entry={}) {
+inline Startup Automatic(const std::filesystem::path& workspace,const std::filesystem::path& package,
+    const std::filesystem::path& explicit_entry={},const std::filesystem::path& prepared_dependency={}) {
     Startup result;
     if(!std::filesystem::is_directory(package)){result.error="Package directory is missing: "+input_probe::Utf8(package.native());return result;}
-    const auto modules=ngx_package::Inspect(package);
+    auto modules=ngx_package::Inspect(package);
     const auto root=package.lexically_normal();
+    if(!prepared_dependency.empty()) {
+        // The game library still belongs in the environment for the plugin to load.
+        const auto is_dependency=[&](const auto& path){return _wcsicmp(path.c_str(),prepared_dependency.c_str())==0;};
+        if(!explicit_entry.empty() && is_dependency(explicit_entry)) {
+            result.error="The selected DLL is a game dependency. Install a plugin in this environment.";
+            return result;
+        }
+        std::erase_if(modules,[&](const auto& module){return is_dependency(module.path);});
+    }
     // The installed graphics runtime may own the package's native bootstrap.
     // Substituting our runtime loses that initialization; nested copies remain dependencies.
     const auto installed_runtime=[&](const auto& module){return module.machine==IMAGE_FILE_MACHINE_AMD64

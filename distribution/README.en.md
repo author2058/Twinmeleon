@@ -72,7 +72,7 @@ Customize bindings in the panel's settings and layout controls. The panel shows 
 
 - [Installation and maintenance](https://github.com/author2058/Twinmeleon/blob/main/docs/installation-and-maintenance.md) — game discovery, existing ReShade, updates, repair, removal, and logs.
 - [Comparison and output](https://github.com/author2058/Twinmeleon/blob/main/docs/comparison-and-output.md) — target-plugin controls, layouts, labels, screenshots, and other comparison sources.
-- [Technical overview](https://github.com/author2058/Twinmeleon/blob/main/docs/technical-overview.md) — the three comparison modes, source-frame alignment, plugin hosts, and audience rendering.
+- [Technical overview](https://github.com/author2058/Twinmeleon/blob/main/docs/technical-overview.md) — the three comparison modes, source-frame alignment, plugin hosts, audience rendering, performance costs, and fps calculation.
 - [Compatibility and known limitations](https://github.com/author2058/Twinmeleon/blob/main/docs/known-issues.md) — supported configurations and current boundaries.
 - [Building from source](https://github.com/author2058/Twinmeleon/blob/main/docs/building.md) and [contributing](https://github.com/author2058/Twinmeleon/blob/main/CONTRIBUTING.md).
 

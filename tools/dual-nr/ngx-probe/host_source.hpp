@@ -115,6 +115,21 @@ struct Session {
     void ObserveReturnedOutput(unsigned lane,unsigned stage,unsigned writes) {
         image_input_stages[lane]=shared->lanes[lane].input.ImageInputAfterReturn(image_input_stages[lane],stage,writes);
     }
+    ComparisonOutputStages layout_stages;
+    struct DeferredPresent {
+        unsigned long long frame=0;
+        unsigned sequence=0;
+        ID3D12Resource* target=nullptr;
+    } deferred_present;
+    void BeginScene() {
+        layout_stages.BeginScene();
+        deferred_present={};
+    }
+    const Result* ContinuedPresent(unsigned lane,unsigned sequence) const {
+        const auto& bank=banks[present_stage];
+        const auto& result=bank.results[lane];
+        return sequence && result.sequence==sequence && result.writes && bank.returns[lane]?&result:nullptr;
+    }
     DisplaySettings completed_display;
     // The next late scene continues the early output consumed by the game.
     bool early_display_pending=false;
@@ -298,6 +313,7 @@ struct Session {
         shared->lanes[index].failed=1;
         shared->lanes[index].awaiting_effects=0;
         shared->active_consumers&=~(1u<<index);
+        layout_stages.ResetLane(index);
         if(!failure_reported[index]){
             failure_reported[index]=true;synchronized_stages[1-index]=0;
             report_lane_failure(index,detail);
@@ -360,6 +376,9 @@ struct Session {
         const auto capture_tick=GetTickCount64();
         if(pending)throw std::runtime_error("NGX source input already pending");
         auto parameters=std::move(frames.at(segment.evaluation));frames.erase(segment.evaluation);
+        if(parameters.input_stage==effects_stage && !parameters.independent_layout &&
+            parameters.scene_frame==deferred_present.frame && segment.inputs[3].Get()==deferred_present.target)
+            parameters.continued_present=deferred_present.sequence;
         if(parameters.independent_scene.epoch)independent_scene_ready=true;
         ngx_pixels::InputBoundary(segment.evaluation,parameters.input_stage,segment.list.Get());
         const auto sequence=(staged_transport || asynchronous_startup)?++completed:static_cast<unsigned>(segment.evaluation);
@@ -389,8 +408,12 @@ struct Session {
             if(lane.submitted)WaitFence(lane.ready.Get(),lane.packet.sequence,gpu_event,shared->deadline);
             auto lane_segment=segment;
             const auto& independent=parameters.independent_scene;
+            // The paused FX pass continues its own lane's full Present image.
+            auto* present_color=ContinuedPresent(i,parameters.continued_present)?banks[present_stage].returns[i].Get():nullptr;
             if(independent.epoch)lane_segment.inputs[0]=independent.surfaces[IndependentSide(i)].resource();
+            else if(present_color)lane_segment.inputs[0]=present_color;
             lane.RecordInputs(device.Get(),lane_segment,parameters,sequence,(bootstrap_consumers&(1u<<i))!=0,[&](auto resource,auto subresource){
+                if(present_color && resource==present_color)return D3D12_RESOURCE_STATE_COMMON;
                 if(independent.epoch)for(unsigned side=0;side<2;++side)if(resource==independent.surfaces[side].resource().Get())return independent.surfaces[side].state();
                 return State(resource,subresource);
             },&pixels,lane_slots[i],queue);
@@ -502,6 +525,7 @@ struct Session {
         auto& parameters=*pending;
         if(shared->source_sequence!=segment.evaluation || (staged_transport && parameters.input_stage!=active_bank))
             throw std::runtime_error("NGX host return differs from the actual source boundary");
+        unsigned returned_lanes=0;
         for(unsigned i=0;i<lane_count;++i) {
             if(!Active(i))continue;
             try {
@@ -515,6 +539,8 @@ struct Session {
             Check(queue->Wait(lane.host_done.Get(),sequence),"NGX source host output GPU wait");
             banks[active_bank].returns[i]=lane.output;banks[active_bank].results[i]={slot.output_writes,sequence,shared->source_sequence};
             ObserveReturnedOutput(i,active_bank,slot.output_writes);
+            if(!parameters.independent_bootstrap && slot.input.UsesReturnedOutput(active_bank,slot.output_writes))
+                returned_lanes|=1u<<i;
             twinmeleon::frame_timeline::Mark("output_received",slot.host_pid);
             } catch(const HostFailure& error){if(error.lane!=i)throw;FailLane(i,error.what());}
         }
@@ -531,15 +557,23 @@ struct Session {
             const DisplaySettings cases[]={{0,1,0.5F},{0,0,0.5F},{0,2,0.0F},{0,2,1.0F},{0,2,0.5F},{1,2,0.5F},{2,2,0.5F},{0,2,0.5F},{0,2,0.25F},{0,2,0.75F},{0,2,0.5F,false},{0,2,0.5F}};
             settings=cases[sequence-1]; std::scoped_lock lock(display_mutex); display=settings;
         }
-        const bool display_space=staged_transport && parameters.input_stage!=ngx_stage && early_display_pending && !parameters.independent_scene.epoch;
-        if(staged_transport && early_display_pending)settings=early_display;
-        // Return each result before the game's downstream commands. A late
-        // scene must never consume a cached early texture in place of its scene.
-        // Before G3's first source, the original scene is still unlaid out.
-        // Feed that real scene to initialize the host, but do not lay it out or
-        // write the warming host's result back into the game.
-        const bool publish_comparison=!parameters.independent_bootstrap &&
+        const bool display_space=staged_transport && parameters.input_stage!=ngx_stage && early_display_pending &&
+            !parameters.independent_scene.epoch && !parameters.continued_present;
+        if(staged_transport && early_display_pending && !parameters.continued_present)settings=early_display;
+        if(lane_count==1)settings.pair=lane_slots[0]+1;
+        const bool comparison_allowed=!parameters.independent_bootstrap &&
             (!parameters.independent_layout || parameters.input_stage==effects_stage || (!staged_transport && parameters.input_stage==present_stage));
+        const bool defer_present=staged_transport && parameters.input_stage==present_stage &&
+            !early_display_pending && !parameters.independent_layout && parameters.scene_frame;
+        const unsigned compared=lane_count==1?1u:twinmeleon::comparison_plugin_mask(settings.pair,3u);
+        const bool defer_ngx=staged_transport && parameters.input_stage==ngx_stage &&
+            !layout_stages.NeedsNgxLayout(returned_lanes,compared);
+        const bool publish_comparison=comparison_allowed && !defer_present && !defer_ngx;
+        if(comparison_allowed && !publish_comparison && twmn_diagnostics::Detailed())
+            continuation::report("boundary_layout_deferred",",\"generation\":"+std::to_string(shared->generation)+
+                ",\"evaluation\":"+std::to_string(sequence)+",\"source_sequence\":"+std::to_string(segment.evaluation)+
+                ",\"input_stage\":"+std::to_string(active_bank)+",\"scene_frame\":"+std::to_string(parameters.scene_frame)+
+                ",\"target\":"+std::to_string(reinterpret_cast<uintptr_t>(target)));
         for(unsigned i=0;i<lane_count;++i)if(Active(i))
             pixels.Record(device.Get(),commands.Get(),target,before,lanes[i].output.Get(),D3D12_RESOURCE_STATE_COMMON,lane_slots[i],"output");
         if(active_bank==ngx_stage && parameters.independent_layout && twinmeleon::downstream_replay::enabled()) {
@@ -556,7 +590,6 @@ struct Session {
                 (!settings.pair || lane_slots[i]==settings.pair-1) && !parameters.independent_bootstrap)
                 twinmeleon::downstream_replay::host_seed(commands.Get(),target,lanes[i].output.Get(),segment.evaluation,lane_slots[i],parameters.independent_layout?IndependentSide(i):settings.pair?1:lane_slots[i],settings.mode);
         if(lane_count>=1 && publish_comparison) {
-            if(lane_count==1)settings.pair=lane_slots[0]+1;
             // Preserve the actual boundary's original output before overwriting
             // it: native NGX Output or the completed game scene for late input.
             if(!parameters.independent_scene.epoch && (settings.pair!=0 || staged_transport || shared->active_consumers!=((1u<<lane_count)-1))) {
@@ -583,17 +616,18 @@ struct Session {
                         if(twmn_diagnostics::Detailed())continuation::report("lane_output_passthrough",",\"generation\":"+std::to_string(shared->generation)+",\"evaluation\":"+std::to_string(sequence)+",\"lane\":"+std::to_string(lane)+",\"input_stage\":"+std::to_string(stage)+",\"reason\":\"not_a_stage_consumer\"");
                         return parameters.independent_scene.epoch?parameters.independent_scene.surfaces[IndependentSide(lane)].resource().Get():native_output.Get();
                     }
-                    const auto& result=banks[stage].results[lane];source_sequences[side]=result.source_sequence;
-                    if(result.sequence!=sequence || result.source_sequence!=segment.evaluation)
+                    const auto& current=banks[stage].results[lane];
+                    if(current.sequence!=sequence || current.source_sequence!=segment.evaluation)
                         throw std::runtime_error("Selected host output belongs to another source call");
-                    // An explicit NGX provider returns its Output through that
-                    // API contract, even without public ReShade write events.
-                    // Automatic scene lanes still select observed target writes.
-                    const bool returned=shared->lanes[lane].input.UsesReturnedOutput(stage,result.writes);
-                    if(returned)audience_processed|=1u<<side;
+                    const bool returned=(returned_lanes&(1u<<lane))!=0;
+                    const auto* continued=returned?nullptr:ContinuedPresent(lane,parameters.continued_present);
+                    const auto& result=continued?*continued:current;
+                    const auto output_stage=continued?present_stage:stage;
+                    stages[side]=output_stage;source_sequences[side]=result.source_sequence;
+                    if(returned || continued)audience_processed|=1u<<side;
                     const auto reference=parameters.independent_scene.epoch?parameters.independent_scene.surfaces[IndependentSide(lane)].resource().Get():native_output.Get();
-                    const auto resource=returned?banks[stage].returns[lane].Get():reference;
-                    if(twmn_diagnostics::Detailed()) continuation::report("lane_output_selected",",\"generation\":"+std::to_string(shared->generation)+",\"evaluation\":"+std::to_string(sequence)+",\"lane\":"+std::to_string(lane)+",\"slot\":"+std::to_string(lane_slots[lane])+",\"input_stage\":"+std::to_string(stage)+",\"source_sequence\":"+std::to_string(result.source_sequence)+",\"result_sequence\":"+std::to_string(result.sequence)+",\"writes\":"+std::to_string(result.writes)+",\"native_passthrough\":"+(returned?"false":"true")+",\"resource\":"+std::to_string(reinterpret_cast<uintptr_t>(resource))+",\"width\":"+std::to_string(resource->GetDesc().Width)+",\"height\":"+std::to_string(resource->GetDesc().Height)+",\"format\":"+std::to_string(resource->GetDesc().Format));
+                    const auto resource=(returned || continued)?banks[output_stage].returns[lane].Get():reference;
+                    if(twmn_diagnostics::Detailed()) continuation::report("lane_output_selected",",\"generation\":"+std::to_string(shared->generation)+",\"evaluation\":"+std::to_string(sequence)+",\"lane\":"+std::to_string(lane)+",\"slot\":"+std::to_string(lane_slots[lane])+",\"input_stage\":"+std::to_string(output_stage)+",\"source_sequence\":"+std::to_string(result.source_sequence)+",\"result_sequence\":"+std::to_string(result.sequence)+",\"writes\":"+std::to_string(result.writes)+",\"native_passthrough\":"+(returned || continued?"false":"true")+",\"resource\":"+std::to_string(reinterpret_cast<uintptr_t>(resource))+",\"width\":"+std::to_string(resource->GetDesc().Width)+",\"height\":"+std::to_string(resource->GetDesc().Height)+",\"format\":"+std::to_string(resource->GetDesc().Format));
                     return resource;
                 };
                 const auto side_input=[&](unsigned side) {
@@ -668,8 +702,6 @@ struct Session {
                 ngx_resources::CopyBaseImage(commands.Get(),b,D3D12_RESOURCE_STATE_COMMON,destination,destination_before);
             }
             }
-            const auto return_lane=Active(lane_count-1)?lane_count-1:0u;
-            {ngx_cost::Scope additional_cost(ngx_cost::source_additional_returns);lanes[return_lane].additional.CopyReturns(device.Get(),commands.Get(),shared->producer_pid,return_lane,lanes[return_lane].pending->frame,sequence,shared->lanes[return_lane]);}
             // The game continues post-processing this target. The divider belongs
             // to the final overlay, using this same frame's latched split below.
             twinmeleon::d3d12_boundary_settings compose; compose.mode=DisplayMode(settings.mode); compose.wipe_position=settings.wipe; compose.show_divider=false; compose.crop_position=settings.crop; compose.automatic_alignment=compose.alignment_enabled=false; compose.inputs_in_display_space=display_space;
@@ -702,8 +734,14 @@ struct Session {
             if(!unchanged_display && destination!=target) {
                 ngx_resources::CopyBaseImage(commands.Get(),destination,destination_before,target,before);
             }
-            if(twmn_diagnostics::Detailed()) continuation::report("boundary_composition",",\"generation\":"+std::to_string(shared->generation)+",\"evaluation\":"+std::to_string(sequence)+",\"source_sequence\":"+std::to_string(segment.evaluation)+",\"input_stage\":"+std::to_string(parameters.input_stage)+",\"display_space\":"+(display_space?"true":"false")+",\"early_display_sequence\":"+std::to_string(display_space?early_display_sequence:0)+",\"target\":"+std::to_string(reinterpret_cast<uintptr_t>(target))+",\"queue\":"+std::to_string(reinterpret_cast<uintptr_t>(queue))+",\"animation_divider\":"+std::to_string(settings.animation.divider));
+            if(twmn_diagnostics::Detailed()) continuation::report("boundary_composition",",\"generation\":"+std::to_string(shared->generation)+",\"evaluation\":"+std::to_string(sequence)+",\"source_sequence\":"+std::to_string(segment.evaluation)+",\"input_stage\":"+std::to_string(parameters.input_stage)+",\"display_space\":"+(display_space?"true":"false")+",\"early_display_sequence\":"+std::to_string(display_space?early_display_sequence:0)+",\"continued_present_sequence\":"+std::to_string(parameters.continued_present)+",\"scene_frame\":"+std::to_string(parameters.scene_frame)+",\"target\":"+std::to_string(reinterpret_cast<uintptr_t>(target))+",\"queue\":"+std::to_string(reinterpret_cast<uintptr_t>(queue))+",\"animation_divider\":"+std::to_string(settings.animation.divider));
             if(twmn_diagnostics::Detailed()) continuation::report("frame_pair",",\"generation\":"+std::to_string(shared->generation)+",\"input_stage\":"+std::to_string(parameters.input_stage)+",\"evaluation\":"+std::to_string(sequence)+",\"a\":"+std::to_string(pair.a.native_resource)+",\"b\":"+std::to_string(pair.b.native_resource)+",\"a_stage\":"+std::to_string(stages[0])+",\"b_stage\":"+std::to_string(stages[1])+",\"a_source_sequence\":"+std::to_string(source_sequences[0])+",\"b_source_sequence\":"+std::to_string(source_sequences[1])+",\"a_format\":"+std::to_string(pair.a.format)+",\"b_format\":"+std::to_string(pair.b.format)+",\"normalized_format\":"+std::to_string(published_shape.Format)+",\"pair\":"+std::to_string(settings.pair)+",\"mode\":"+std::to_string(settings.mode)+",\"wipe\":"+std::to_string(settings.wipe));
+        }
+        // A deferred color layout must still return the NGX call's other outputs.
+        if(comparison_allowed && active_bank==ngx_stage) {
+            const auto lane=Active(lane_count-1)?lane_count-1:0u;
+            ngx_cost::Scope additional_cost(ngx_cost::source_additional_returns);
+            lanes[lane].additional.CopyReturns(device.Get(),commands.Get(),shared->producer_pid,lane,lanes[lane].pending->frame,sequence,shared->lanes[lane]);
         }
         IndependentSampling(parameters,false);
         if(parameters.independent_scene.epoch) {
@@ -742,19 +780,25 @@ struct Session {
             const auto& slot=shared->lanes[i];
             continuation::report("host_lane_synchronized",",\"generation\":"+std::to_string(shared->generation)+",\"lane\":"+std::to_string(i)+",\"input_stage\":"+std::to_string(parameters.input_stage)+",\"transport_sequence\":"+std::to_string(sequence)+",\"predecessor\":"+std::to_string(slot.predecessor)+",\"source_sequence\":"+std::to_string(segment.evaluation)+",\"consumers\":"+std::to_string(shared->active_consumers)+",\"output_writes\":"+std::to_string(slot.output_writes)+",\"returned_output\":"+(slot.input.UsesReturnedOutput(parameters.input_stage,slot.output_writes)?"true":"false"));
         }
-        // Independent early output is current even when player composition is deferred.
+        // Output receipts also drive availability when player layout is deferred.
         if(!parameters.independent_bootstrap)
             for(unsigned i=0;i<lane_count;++i)if(Active(i))frame_outputs.received(1u<<lane_slots[i],
-                shared->lanes[i].input.UsesReturnedOutput(active_bank,banks[active_bank].results[i].writes),active_bank==ngx_stage,segment.evaluation);
+                (returned_lanes&(1u<<i))!=0,active_bank==ngx_stage,segment.evaluation);
         if(publish_comparison){
             completed_display=settings;pair_frame=sequence;
             if(source_api==12 && comparison_written)ngx_presentation_frame::frames.publish(reinterpret_cast<uint64_t>(queue),
                 {sequence,segment.evaluation,settings},reinterpret_cast<uint64_t>(target));
         }
         if(staged_transport) {
-            if(publish_comparison && (parameters.input_stage==ngx_stage || parameters.input_stage==present_stage)) {
+            if(parameters.input_stage==ngx_stage)layout_stages.NgxReturned(returned_lanes);
+            if(parameters.input_stage==present_stage)layout_stages.PresentReturned(returned_lanes);
+            if(parameters.input_stage==effects_stage)layout_stages.CompleteScene(returned_lanes);
+            if(defer_present)deferred_present={parameters.scene_frame,sequence,target};
+            if(publish_comparison && parameters.input_stage!=effects_stage) {
                 early_display_pending=true;early_display=settings;early_display_sequence=sequence;
-            } else early_display_pending=false;
+            } else if(!parameters.continued_present || early_display_sequence<=parameters.continued_present) {
+                early_display_pending=false;
+            }
         }
         if(asynchronous_startup && !synchronized) {
             synchronized=true;

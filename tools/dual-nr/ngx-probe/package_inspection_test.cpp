@@ -6,8 +6,40 @@
 #include <cstring>
 #include "../../../tests/installation_fixture.hpp"
 
+namespace {
+void CheckComparisonOutputStages() {
+    ngx_host::ComparisonOutputStages stages;
+    assert(stages.NeedsNgxLayout(3,3));
+    stages.NgxReturned(3);
+    stages.BeginScene();
+    stages.PresentReturned(2);
+    stages.CompleteScene(1);
+    // Base NGX returns from either lane do not put layout into a late-only frame.
+    assert(!stages.NeedsNgxLayout(3,3));
+    assert(!stages.NeedsNgxLayout(3,2)); // Native / Present
+    stages.NgxReturned(3);
+    stages.NgxReturned(3);
+    assert(!stages.NeedsNgxLayout(3,3));
+    stages.BeginScene();
+    stages.PresentReturned(2);
+    stages.NgxReturned(1); // A new early return can arrive during the FX continuation.
+    stages.CompleteScene(1);
+    assert(!stages.NeedsNgxLayout(3,3));
+    stages.BeginScene();
+    stages.PresentReturned(2);
+    stages.CompleteScene(0); // A switched to an early result; B still returns at Present.
+    assert(stages.NeedsNgxLayout(3,3));
+    assert(stages.NeedsNgxLayout(1,1));
+    assert(!stages.NeedsNgxLayout(2,2));
+    assert(!stages.NeedsNgxLayout(0,3)); // A packet completed without a usable image.
+    stages.ResetLane(1);
+    assert(stages.NeedsNgxLayout(2,2)); // A new lane does not inherit the old route.
+}
+}
+
 int wmain(int argc,wchar_t** argv) {
     try {
+        CheckComparisonOutputStages();
         for(bool owned:{false,true}) {
             assert(ngx_replay::Enabled(ngx_replay::Policy::automatic,owned)==!owned);
             assert(ngx_replay::Enabled(ngx_replay::Policy::always,owned));
