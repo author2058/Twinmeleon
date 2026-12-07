@@ -1,4 +1,4 @@
-$script:TmlnPackageArchiveDirectory='S:\Builds\Windows\Twinmeleon'
+$script:TmlnPackageArchiveDirectory=Join-Path $PSScriptRoot '../build/packages'
 function Get-TwmnPackageMembers($Manifest) {
     @('package.json')+@($Manifest.files|ForEach-Object {'resources/runtime/'+$_.path})+
         @($Manifest.setupFiles|ForEach-Object {$_.path.Replace('\','/')})

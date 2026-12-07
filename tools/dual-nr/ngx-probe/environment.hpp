@@ -105,6 +105,9 @@ inline void WriteEnvironmentFields(const std::filesystem::path& path,const std::
     if(!output)throw std::runtime_error("Environment description write failed: "+input_probe::Utf8(path.native()));
     if(!MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Environment description replace win32="+std::to_string(GetLastError()));
 }
+inline Compatibility ReadCompatibility(const std::filesystem::path& record) {
+    return Compatibility::Parse(Fields(record,"Environment"));
+}
 inline void SaveCompatibility(const std::filesystem::path& record,const Compatibility& settings) {
     auto fields=Fields(record,"Environment");settings.Store(fields);WriteEnvironmentFields(record,fields);
 }

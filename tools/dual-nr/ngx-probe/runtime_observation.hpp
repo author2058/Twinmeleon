@@ -84,6 +84,7 @@ inline BOOL ModuleWalk(decltype(&Module32FirstW) original,HANDLE snapshot,LPMODU
 inline BOOL WINAPI ModuleFirst(HANDLE snapshot,LPMODULEENTRY32W module){return ModuleWalk(module_first,snapshot,module);}
 inline BOOL WINAPI ModuleNext(HANDLE snapshot,LPMODULEENTRY32W module){return ModuleWalk(module_next,snapshot,module);}
 inline HMODULE ngx_module=nullptr;
+inline FARPROC (*resolve_host_graphics_export)(HMODULE,LPCSTR,FARPROC)=nullptr;
 inline void (*prepare_driver_boundary)(HMODULE)=nullptr;
 inline void (*observe_driver_call)(HMODULE,const char*,const uintptr_t*,const uintptr_t*)=nullptr;
 inline thread_local unsigned source_request_depth=0;
@@ -286,7 +287,8 @@ inline FARPROC ResolveAt(ResolveExport original,HMODULE module,LPCSTR name,uintp
     if(prepare_driver_boundary && reinterpret_cast<uintptr_t>(name)>0xffff && std::strncmp(name,"NVSDK_NGX_",10)==0)prepare_driver_boundary(module);
     if(!result)MissingExport(module,name,caller,error);
     const auto capability=ngx_host::fg_capabilities::Publish(module,name,result,resolve_export);
-    const auto wrapped=ngx_model_arguments::Resolve(module,name,capability,resolve_export);
+    const auto modeled=ngx_model_arguments::Resolve(module,name,capability,resolve_export);
+    const auto wrapped=resolve_host_graphics_export?resolve_host_graphics_export(module,name,modeled):modeled;
     // Ignore ordinal lookups and our own loader's resolutions. Plugin queries
     // remain observable before provider DllMain returns and after later loads.
     if(reinterpret_cast<uintptr_t>(name)>0xffff && caller!=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr))

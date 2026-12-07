@@ -1,6 +1,8 @@
 #pragma once
 #include "native_ui_contract.hpp"
-#include <d3dcompiler.h>
+#include "native_ui_hit_bytecode.hpp"
+#include <cassert>
+#include <utility>
 
 namespace input_probe {
 // Click-time query against the displayed UI caches. Only two bit masks cross
@@ -10,33 +12,8 @@ class NativeUiHitTest {
     ComPtr<ID3D12PipelineState> pipeline_;
     ComPtr<ID3D12DescriptorHeap> heap_;
     ComPtr<ID3D12Resource> result_, readback_;
-public:
-    NativeUiHitResult observed{};
-    void Init(ID3D12Device* device) {
-        static const char shader[] = R"(
-Texture2D<float4> a : register(t0);
-Texture2D<float4> b : register(t1);
-RWByteAddressBuffer result : register(u0);
-cbuffer Pointer : register(b0) { uint x; uint y; };
-uint2 Coverage(Texture2D<float4> image) {
-    uint width,height; image.GetDimensions(width,height);
-    uint2 covered=0;
-    if(x>=width || y>=height)return covered;
-    covered.x=image.Load(int3(x,y,0)).a>0;
-    covered.y=covered.x;
-    for(int dy=-2;dy<=2;++dy)for(int dx=-2;dx<=2;++dx) {
-        int2 sample_point=int2(x,y)+int2(dx,dy);
-        if(any(sample_point<0) || sample_point.x>=int(width) || sample_point.y>=int(height))covered.y=0;
-        else if(image.Load(int3(sample_point,0)).a<=0)covered.y=0;
-    }
-    return covered;
-}
-[numthreads(1,1,1)] void main() {
-    uint2 first=Coverage(a),second=Coverage(b);
-    result.Store(0,(first.x>0?1:0)|(second.x>0?2:0));
-    result.Store(4,(first.y>0?1:0)|(second.y>0?2:0));
-})";
-        ComPtr<ID3DBlob> signature, errors, code;
+    void CreateResources(ID3D12Device* device) {
+        ComPtr<ID3DBlob> signature;
         D3D12_DESCRIPTOR_RANGE range{D3D12_DESCRIPTOR_RANGE_TYPE_SRV,2,0,0,0};
         D3D12_ROOT_PARAMETER parameters[3]{};
         parameters[0].ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
@@ -46,13 +23,10 @@ uint2 Coverage(Texture2D<float4> image) {
         parameters[2].ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
         parameters[2].Constants={0,0,2};
         D3D12_ROOT_SIGNATURE_DESC desc{3,parameters,0,nullptr,D3D12_ROOT_SIGNATURE_FLAG_NONE};
-        Check(D3D12SerializeRootSignature(&desc,D3D_ROOT_SIGNATURE_VERSION_1,&signature,&errors),"UI hit root Serialize");
+        Check(D3D12SerializeRootSignature(&desc,D3D_ROOT_SIGNATURE_VERSION_1,&signature,nullptr),"UI hit root Serialize");
         Check(device->CreateRootSignature(0,signature->GetBufferPointer(),signature->GetBufferSize(),IID_PPV_ARGS(&root_)),"UI hit root Create");
-        const auto compiled=D3DCompile(shader,sizeof(shader)-1,"native-ui-hit",nullptr,nullptr,"main","cs_5_1",D3DCOMPILE_ENABLE_STRICTNESS,0,&code,&errors);
-        if(FAILED(compiled) && errors)throw std::runtime_error(std::string("UI hit shader Compile: ")+static_cast<const char*>(errors->GetBufferPointer()));
-        Check(compiled,"UI hit shader Compile");
         D3D12_COMPUTE_PIPELINE_STATE_DESC pipeline{};
-        pipeline.pRootSignature=root_.Get(); pipeline.CS={code->GetBufferPointer(),code->GetBufferSize()};
+        pipeline.pRootSignature=root_.Get(); pipeline.CS={native_ui_hit_bytecode,sizeof(native_ui_hit_bytecode)};
         Check(device->CreateComputePipelineState(&pipeline,IID_PPV_ARGS(&pipeline_)),"UI hit pipeline Create");
         D3D12_DESCRIPTOR_HEAP_DESC heap{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,2,D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,0};
         Check(device->CreateDescriptorHeap(&heap,IID_PPV_ARGS(&heap_)),"UI hit heap Create");
@@ -65,8 +39,16 @@ uint2 Coverage(Texture2D<float4> image) {
         memory.Type=D3D12_HEAP_TYPE_READBACK; buffer.Flags=D3D12_RESOURCE_FLAG_NONE;
         Check(device->CreateCommittedResource(&memory,D3D12_HEAP_FLAG_NONE,&buffer,D3D12_RESOURCE_STATE_COPY_DEST,nullptr,IID_PPV_ARGS(&readback_)),"UI hit readback Create");
     }
-    void Record(ID3D12Device* device, ID3D12GraphicsCommandList* list, ID3D12Resource* a, ID3D12Resource* b, POINT point) {
-        if (!root_) Init(device);
+public:
+    NativeUiHitResult observed{};
+    void Prepare(ID3D12Device* device) {
+        if (root_) return;
+        NativeUiHitTest prepared;
+        prepared.CreateResources(device);
+        *this = std::move(prepared);
+    }
+    void Record(ID3D12Device* device, ID3D12GraphicsCommandList* list, ID3D12Resource* a, ID3D12Resource* b, POINT point) noexcept {
+        assert(root_);
         ID3D12Resource* images[]={a,b};
         auto handle=heap_->GetCPUDescriptorHandleForHeapStart();
         const auto stride=device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);

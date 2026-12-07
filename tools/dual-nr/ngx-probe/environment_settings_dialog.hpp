@@ -7,8 +7,10 @@ struct SettingsDialog {
     std::string id,label;
     Compatibility draft;
     bool requested=false,visible=false;
-    void Open(const Environment& entry) {id=entry.id;label=entry.label;draft=entry.compatibility;requested=true;}
-    bool Draw(twinmeleon::ui::panel_widgets& ui) {
+    void Open(std::string environment_id,std::string environment_label,Compatibility saved) {
+        id=std::move(environment_id);label=std::move(environment_label);draft=saved;requested=true;
+    }
+    bool Draw(twinmeleon::ui::panel_widgets& ui,const std::optional<Compatibility>& running) {
         using namespace twinmeleon::ui;
         ImGui::PushID(this);
         if(requested){ImGui::OpenPopup("environment-settings");requested=false;}
@@ -31,9 +33,11 @@ struct SettingsDialog {
                     if(ui.choice("value",ui.tr(policies[i]),ui.tr(policy_hints[i]), static_cast<unsigned>(draft.replay)==i)){draft.replay=static_cast<ngx_replay::Policy>(i);ImGui::CloseCurrentPopup();}
                     ImGui::PopID();
                 }
-            });});
-            ui.checkbox("native-object-query",ui.tr(text::nativeObjectQuery),ui.tr(tips::nativeObjectQuery), draft.native_object_query);
+            });},running && running->replay!=draft.replay);
+            ui.checkbox("native-object-query",ui.tr(text::nativeObjectQuery),ui.tr(tips::nativeObjectQuery),draft.native_object_query,
+                running && running->native_object_query!=draft.native_object_query);
             ImGui::Spacing();ui.help(ui.tr(text::environmentSettingsHelp));ImGui::Spacing();
+            if(running && *running!=draft)ui.help(ui.tr(text::environmentSettingsPending),true);
             const float width=(ImGui::GetContentRegionAvail().x-ImGui::GetStyle().ItemSpacing.x)/2;
             save=ui.button("save",ui.tr(text::saveEnvironmentSettings),ui.tr(twinmeleon::ui::tips::saveEnvironment), ImVec2(width,panel_widgets::control_height),true);
             ImGui::SameLine();const bool cancel=ui.button("cancel",ui.tr(text::cancelEnvironmentSettings),ui.tr(twinmeleon::ui::tips::cancel), ImVec2(width,panel_widgets::control_height));

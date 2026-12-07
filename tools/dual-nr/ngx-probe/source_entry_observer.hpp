@@ -86,6 +86,14 @@ void InitSourceQueue(reshade::api::command_queue* queue) {
     auto table=*reinterpret_cast<void***>(native);void* trampoline=nullptr;
     if(!HookStatus(MH_CreateHook(table[10],reinterpret_cast<void*>(&continuation::ExecuteSplit),&trampoline),"queue ExecuteCommandLists hook"))return;
     continuation::original_execute=reinterpret_cast<continuation::Execute>(trampoline);
+    if(HookStatus(MH_CreateHook(table[14],reinterpret_cast<void*>(&continuation::SignalPresentation),&trampoline),"queue Signal presentation hook")) {
+        continuation::original_signal=reinterpret_cast<continuation::QueueSync>(trampoline);
+        HookStatus(MH_QueueEnableHook(table[14]),"queue Signal presentation enable");
+    }
+    if(HookStatus(MH_CreateHook(table[15],reinterpret_cast<void*>(&continuation::WaitPresentation),&trampoline),"queue Wait presentation hook")) {
+        continuation::original_wait=reinterpret_cast<continuation::QueueSync>(trampoline);
+        HookStatus(MH_QueueEnableHook(table[15]),"queue Wait presentation enable");
+    }
     if(!HookStatus(MH_QueueEnableHook(table[10]),"queue ExecuteCommandLists enable"))return;
     if(HookStatus(MH_ApplyQueued(),"enable source queue boundary"))Write("source_queue_hook_enabled",",\"boundary\":\"queue initialization\"");
 }

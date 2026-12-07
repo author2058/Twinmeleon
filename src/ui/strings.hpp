@@ -48,6 +48,7 @@ inline constexpr translated_text compatibility{"Compatibility options","兼容�
 inline constexpr translated_text ngxReplay{"NGX replay","NGX重放"};
 inline constexpr translated_text environmentSettings{"Environment settings","环境设置"};
 inline constexpr translated_text environmentSettingsHelp{"These settings apply to this environment in every game. After saving, use Apply changes on the Plugins page to reload affected plugins.","这些设置用于此环境，也会用于其他游戏。保存后，在插件页应用更改以重新加载受影响的插件。"};
+inline constexpr translated_text environmentSettingsPending{"* Takes effect after Apply changes","*应用更改后生效"};
 inline constexpr translated_text nativeObjectQuery{"Provide native object queries","提供原生对象查询"};
 inline constexpr translated_text nativeObjectQueryHelp{"Provides an additional way for plugins to query native graphics objects. Enabled by default; try changing this when troubleshooting plugin compatibility.","为插件提供额外的原生图形对象查询方式。默认开启；排查插件兼容性问题时可尝试切换。"};
 inline constexpr translated_text saveEnvironmentSettings{"Save","保存"};

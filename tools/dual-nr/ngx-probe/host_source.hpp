@@ -17,6 +17,10 @@
 
 namespace ngx_source {
 using namespace ngx_host;
+inline constexpr ngx_cost::Metric StageCost(unsigned stage,ngx_cost::Metric ngx,ngx_cost::Metric present,ngx_cost::Metric fx) noexcept {
+    if(stage==ngx_stage)return ngx;
+    return stage==present_stage?present:fx;
+}
 inline bool enabled=false,replace_evaluation=false;
 inline bool late_input=false;
 inline bool staged_transport=false;
@@ -169,7 +173,8 @@ struct Session {
         UINT64* ticks=nullptr;const D3D12_RANGE range{0,16};
         Check(cost_readback->Map(0,&range,reinterpret_cast<void**>(&ticks)),"Cost timestamp Map");
         const auto start=ticks[0],end=ticks[1],elapsed=end-start;const D3D12_RANGE empty{};cost_readback->Unmap(0,&empty);
-        ngx_cost::Add(stage==ngx_stage?ngx_cost::compose_gpu_ngx:ngx_cost::compose_gpu_fx,static_cast<unsigned long long>(elapsed*1000000000.0/cost_frequency));
+        ngx_cost::Add(StageCost(stage,ngx_cost::compose_gpu_ngx,ngx_cost::compose_gpu_present,ngx_cost::compose_gpu_fx),
+            static_cast<unsigned long long>(elapsed*1000000000.0/cost_frequency));
         if(cost_timeline){const auto frequency=twinmeleon::frame_timeline::Frequency();const auto convert=[&](UINT64 tick){return static_cast<double>(cost_calibrated_cpu)+(static_cast<double>(tick)-cost_calibrated_gpu)*frequency/cost_frequency;};twinmeleon::frame_timeline::Gpu("source_return",convert(start),convert(end),reinterpret_cast<uint64_t>(source_queue.Get()),cost_context);}
     }
     void CompleteReturn() {
@@ -178,7 +183,7 @@ struct Session {
         // Wait here only before reusing transport storage, rebinding or teardown.
         // The active session's render owner calls this; retirement owns an old
         // session exclusively. Lane workers must not drain the shared session.
-        {ngx_cost::Scope wait_cost(pending_return_stage==ngx_stage?ngx_cost::return_wait_ngx:ngx_cost::return_wait_fx);WaitFence(consumed.Get(),pending_return,gpu_event,shared->deadline);}
+        {ngx_cost::Scope wait_cost(StageCost(pending_return_stage,ngx_cost::return_wait_ngx,ngx_cost::return_wait_present,ngx_cost::return_wait_fx));WaitFence(consumed.Get(),pending_return,gpu_event,shared->deadline);}
         ReadGpuCost(pending_return_stage);
         pixels.Complete();
         return_parameters.reset();
@@ -372,7 +377,7 @@ struct Session {
         if(shared->source_api==11 || pixel_boundary ||
            (pending_return && pending_return_queue.Get()!=queue))CompleteReturn();
         if(ngx_cost::Enabled())twinmeleon::frame_timeline::SetContext(segment.evaluation,0,frames.at(segment.evaluation).input_stage);
-        ngx_cost::Scope cost(frames.at(segment.evaluation).input_stage==ngx_stage?ngx_cost::capture_ngx:ngx_cost::capture_fx);
+        ngx_cost::Scope cost(StageCost(frames.at(segment.evaluation).input_stage,ngx_cost::capture_ngx,ngx_cost::capture_present,ngx_cost::capture_fx));
         const auto capture_tick=GetTickCount64();
         if(pending)throw std::runtime_error("NGX source input already pending");
         auto parameters=std::move(frames.at(segment.evaluation));frames.erase(segment.evaluation);
@@ -405,7 +410,12 @@ struct Session {
             // Only this input-copy allocator is being reused here. Its ready
             // fence covers the prior copy; waiting for the later host output
             // and game writeback would unnecessarily stall input preparation.
-            if(lane.submitted)WaitFence(lane.ready.Get(),lane.packet.sequence,gpu_event,shared->deadline);
+            if(lane.submitted) {
+                // Attribute allocator reuse to the input that last used it.
+                ngx_cost::Scope wait_cost(StageCost(lane.packet.input_stage,ngx_cost::input_reuse_wait_ngx,
+                    ngx_cost::input_reuse_wait_present,ngx_cost::input_reuse_wait_fx));
+                WaitFence(lane.ready.Get(),lane.packet.sequence,gpu_event,shared->deadline);
+            }
             auto lane_segment=segment;
             const auto& independent=parameters.independent_scene;
             // The paused FX pass continues its own lane's full Present image.
@@ -519,7 +529,7 @@ struct Session {
         // The next input has already been queued/notified, so its independent
         // CPU preparation can overlap the preceding return's GPU completion.
         CompleteReturn();
-        ngx_cost::Scope cost(active_bank==ngx_stage?ngx_cost::boundary_ngx:ngx_cost::boundary_fx);
+        ngx_cost::Scope cost(StageCost(active_bank,ngx_cost::boundary_ngx,ngx_cost::boundary_present,ngx_cost::boundary_fx));
         const auto sequence=(staged_transport || asynchronous_startup)?shared->sequence:static_cast<unsigned>(segment.evaluation);
         if(!pending || shared->sequence!=sequence)throw std::runtime_error("NGX source output has no matching input snapshot");
         auto& parameters=*pending;
@@ -532,7 +542,7 @@ struct Session {
             auto& lane=lanes[i]; auto& slot=shared->lanes[i];
             twinmeleon::frame_timeline::LaneContext timeline_lane(lane_slots[i]);
             if(!lane.process) { Wait(lane.registered,i); Sleep(500); lane.process=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,slot.host_pid); if(!lane.process) throw std::runtime_error("NGX registered host process open failed"); }
-            {ngx_cost::Scope wait_cost(active_bank==ngx_stage?ngx_cost::wait_ngx:ngx_cost::wait_fx);PollOutput(i,true);}
+            {ngx_cost::Scope wait_cost(StageCost(active_bank,ngx_cost::wait_ngx,ngx_cost::wait_present,ngx_cost::wait_fx));PollOutput(i,true);}
             if(slot.completed!=sequence) throw std::runtime_error("NGX host output sequence mismatch lane "+std::to_string(i));
             ImportOutput(i);lane.output=lane.banks[active_bank].returned;
             if(lane.output->GetDesc().Width!=segment.inputs[3]->GetDesc().Width || lane.output->GetDesc().Height!=segment.inputs[3]->GetDesc().Height || lane.output->GetDesc().Format!=segment.inputs[3]->GetDesc().Format) throw std::runtime_error("NGX host output does not match original target");
@@ -546,7 +556,7 @@ struct Session {
         }
         if(!shared->active_consumers){pending.reset();completed=sequence;returned_evaluation=sequence;return;}
         Check(queue->Wait(ready.Get(),sequence),"NGX source snapshots ready GPU wait");
-        ngx_cost::Scope recording_cost(active_bank==ngx_stage?ngx_cost::return_record_ngx:ngx_cost::return_record_fx);
+        ngx_cost::Scope recording_cost(StageCost(active_bank,ngx_cost::return_record_ngx,ngx_cost::return_record_present,ngx_cost::return_record_fx));
         Check(allocator->Reset(),"NGX source return allocator reset"); Check(commands->Reset(allocator.Get(),nullptr),"NGX source return list reset");
         BeginGpuCost(queue);
         IndependentSampling(parameters,true);
@@ -787,7 +797,7 @@ struct Session {
         if(publish_comparison){
             completed_display=settings;pair_frame=sequence;
             if(source_api==12 && comparison_written)ngx_presentation_frame::frames.publish(reinterpret_cast<uint64_t>(queue),
-                {sequence,segment.evaluation,settings},reinterpret_cast<uint64_t>(target));
+                {sequence,segment.evaluation,settings,parameters.input_stage==ngx_stage},reinterpret_cast<uint64_t>(target));
         }
         if(staged_transport) {
             if(parameters.input_stage==ngx_stage)layout_stages.NgxReturned(returned_lanes);

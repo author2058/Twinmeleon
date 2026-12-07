@@ -11,7 +11,7 @@
 namespace ngx_environment {
 struct CatalogPanel {
     enum class Operation { scan,create,copy,rename,erase,settings };
-    struct Outcome {std::vector<Environment> entries;std::string selected;Operation operation;};
+    struct Outcome {std::vector<Environment> entries;std::string selected;Operation operation;std::optional<Compatibility> saved;};
     std::future<Outcome> worker;
     std::filesystem::path workspace;
     std::string editing,draft,copied,delete_confirmation,delete_pending;
@@ -23,10 +23,11 @@ struct CatalogPanel {
     twinmeleon::ui::confirmation_dialog confirmation;
     SettingsDialog settings;
     bool Busy()const{return worker.valid()||!delete_pending.empty();}
-    template<class Work> void Start(Operation operation,Work work) {
+    template<class Work> void Start(Operation operation,Work work,std::optional<Compatibility> saved={}) {
         if(worker.valid())throw std::logic_error("Environment worker already running");
-        worker=std::async(std::launch::async,[root=workspace,operation,work=std::move(work)]() mutable {
-            const auto id=work();return Outcome{List(root),id,operation};
+        worker=std::async(std::launch::async,[root=workspace,operation,work=std::move(work),saved]() mutable {
+            auto id=work();
+            return Outcome{saved?std::vector<Environment>{}:List(root),std::move(id),operation,saved};
         });
     }
     void Scan(){needs_scan=false;Start(Operation::scan,[]{return std::string{};});}
@@ -42,7 +43,11 @@ struct CatalogPanel {
         if(focus_scan.Update(foreground))needs_scan=true;
         bool refreshed=false;
         if(worker.valid() && worker.wait_for(std::chrono::milliseconds(0))==std::future_status::ready) {
-            auto result=worker.get();panel.entries=std::move(result.entries);panel.status.clear();refreshed=true;
+            auto result=worker.get();panel.status.clear();
+            if(result.saved) {
+                const auto found=std::find_if(panel.entries.begin(),panel.entries.end(),[&](const auto& entry){return entry.id==result.selected;});
+                if(found!=panel.entries.end())found->compatibility=*result.saved;
+            } else {panel.entries=std::move(result.entries);refreshed=true;}
             if(result.operation==Operation::create || result.operation==Operation::copy) {
                 const auto found=std::find_if(panel.entries.begin(),panel.entries.end(),[&](const auto& entry){return entry.id==result.selected;});
                 if(found!=panel.entries.end())BeginEdit(*found);
@@ -69,7 +74,7 @@ struct CatalogPanel {
         if(!EmptyClipboard() || !SetClipboardData(CF_UNICODETEXT,memory)){const auto code=GetLastError();CloseClipboard();GlobalFree(memory);throw std::runtime_error("Copy environment path win32="+std::to_string(code));}
         CloseClipboard(); // Windows owns memory after SetClipboardData succeeds.
     }
-    void Draw(Panel& panel,twinmeleon::ui::panel_widgets& ui,bool chinese,HWND window) {
+    void Draw(Panel& panel,twinmeleon::ui::panel_widgets& ui,bool chinese,HWND window,const std::optional<Compatibility>& running) {
         using Widgets=twinmeleon::ui::panel_widgets;using Dialog=twinmeleon::ui::confirmation_dialog;
         std::function<void()> action;
         if(ui.button("new-plugin-environment",chinese?"新建插件环境":"New plugin environment", ui.tr(twinmeleon::ui::tips::newEnvironment)))action=[this,chinese]{Create(chinese);};
@@ -116,7 +121,8 @@ struct CatalogPanel {
                             action=[window,folder]{Sleep(500);const auto result=reinterpret_cast<INT_PTR>(ShellExecuteW(window,L"open",folder.c_str(),nullptr,nullptr,SW_SHOWNORMAL));if(result<=32)throw std::runtime_error("Open environment folder win32="+std::to_string(result));};
                         }
                         ImGui::SameLine(0,gap);
-                        if(ui.icon_button("settings",Widgets::icon::gear,ui.tr(twinmeleon::ui::tips::environmentSettings)))settings.Open(entry);
+                        if(ui.icon_button("settings",Widgets::icon::gear,ui.tr(twinmeleon::ui::tips::environmentSettings)))
+                            action=[this,id=entry.id,label=entry.label]{settings.Open(id,label,ReadCompatibility(files::Record(workspace,id)));};
                     }
                     ImGui::SetCursorScreenPos(row);ImGui::Dummy(ImVec2(width,Widgets::control_height));ImGui::SetCursorScreenPos(ImVec2(row.x,row.y+row_pitch));ImGui::PopID();
                 }
@@ -126,9 +132,9 @@ struct CatalogPanel {
         const auto answer=confirmation.draw(ui);
         if(answer==Dialog::result::accepted){delete_pending=std::move(delete_confirmation);delete_confirmation.clear();}
         else if(answer==Dialog::result::cancelled)delete_confirmation.clear();
-        if(settings.Draw(ui)) {
+        if(settings.Draw(ui,running)) {
             const auto id=settings.id;const auto value=settings.draft;
-            action=[this,id,value]{Start(Operation::settings,[root=workspace,id,value]{SaveCompatibility(files::Record(root,id),value);return id;});};
+            action=[this,id,value]{Start(Operation::settings,[root=workspace,id,value]{SaveCompatibility(files::Record(root,id),value);return id;},value);};
         }
         // Execute only after closing all children/popups/ID scopes. A file or
         // clipboard error must not strand ImGui inside a half-drawn scope.

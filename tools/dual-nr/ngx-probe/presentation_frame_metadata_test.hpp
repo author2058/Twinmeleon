@@ -33,5 +33,24 @@ inline void Run() {
     assert(captured.presented_runtime(901)->source==201 && captured.presented_runtime(901)->display.wipe==.6F);
     captured.forget_runtime(901);assert(!captured.presented_runtime(901));
     captured.reset();assert(!captured.enabled() && !captured.presented_runtime(900));
+
+    captured.publish(2,{1,300,display},30); // Present queue has an old late layout.
+    display.wipe=.59F;captured.publish(1,{2,301,display,true});
+    const auto signal=captured.release(1,42);
+    assert(signal && !captured.release(2,17));
+    Recording present;present.write(captured.target(30));
+    assert(!captured.acquire(2,41,*signal) && !captured.acquire(1,42,*signal));
+    captured.submitted(2,present.writes);captured.seal(30,902);
+    assert(captured.presented_runtime(902)->source==300);
+
+    display.wipe=.8F;captured.publish(1,{3,302,display,true});
+    assert(captured.acquire(2,42,*signal)); // The wait takes the signaled frame, even if NGX has started a later one.
+    assert(captured.presented_runtime(902)->source==300);
+    captured.submitted(2,present.writes);captured.seal(30,902);
+    assert(captured.presented_runtime(902)->source==301 && captured.presented_runtime(902)->display.wipe==.59F);
+
+    captured.publish(2,{4,303,display},30); // A real late write supersedes the imported early layout.
+    assert(!captured.acquire(2,42,*signal) && captured.presented_runtime(902)->source==303);
+    captured.reset();assert(!captured.observes_handoffs() && !captured.acquire(2,42,*signal));
 }
 }

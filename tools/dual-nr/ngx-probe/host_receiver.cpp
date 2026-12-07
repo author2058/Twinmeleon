@@ -22,6 +22,7 @@
 #include "driver_shutdown_adapter.hpp"
 #include "driver_object_boundary.hpp"
 #include "host_graphics_identity.hpp"
+#include "directml_host_interop.hpp"
 #include "present_scene.hpp"
 #include "host_d3d11_menu.hpp"
 #include "gpu_cost_probe.hpp"
@@ -452,6 +453,7 @@ int wmain(int argc,wchar_t** argv) {
         if(native_ngx && !api11) { if(!captured_native_list) throw std::runtime_error("ReShade returned no native NGX command list"); api_list=captured_native_list; }
         if(input_probe::ui_runtime && !api11 && !public_live) {
             auto* native=reinterpret_cast<ID3D12Device*>(input_probe::ui_runtime->get_device()->get_native());
+            tmln_directml::Bind(device.Get(),native,input_probe::ui_runtime->get_device());
             ngx_observation::BindObjects(device.Get(),native,list.Get(),captured_native_list);
             native_identity_binding.emplace(list.Get(),captured_native_list,native_object_query);
             ReportGraphicsIdentity(device.Get(),native,list.Get(),captured_native_list);

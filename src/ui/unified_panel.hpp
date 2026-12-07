@@ -381,14 +381,16 @@ public:
         ImGui::SetCursorScreenPos(ImVec2(pos.x+width-action_width,pos.y));actions();
         ImGui::SetCursorScreenPos(ImVec2(pos.x,pos.y+control_height+ImGui::GetStyle().ItemSpacing.y));ImGui::PopID();
     }
-    template<class Content> void field(const char* id,const std::string& name,std::string_view hint,Content content) {
+    template<class Content> void field(const char* id,const std::string& name,std::string_view hint,Content content,bool pending=false) {
         IM_ASSERT(!hint.empty() && "Every field requires tooltip text");
         if(ImGui::BeginTable(id,2,ImGuiTableFlags_SizingFixedFit)) {
             ImGui::TableSetupColumn("label",ImGuiTableColumnFlags_WidthFixed,196);ImGui::TableSetupColumn("value",ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableNextColumn();const auto pos=ImGui::GetCursorScreenPos();const auto measured=assets_.measure(name);const float labelWidth=ImGui::GetContentRegionAvail().x;ImGui::Dummy(ImVec2(labelWidth,measured.y));
             ImGui::TableNextColumn();const auto valuePos=ImGui::GetCursorScreenPos();content();const float height=ImGui::GetCursorScreenPos().y-valuePos.y-ImGui::GetStyle().ItemSpacing.y;ImGui::TableSetColumnIndex(0);
             const auto min=ImVec2(pos.x,valuePos.y),max=ImVec2(pos.x+labelWidth,valuePos.y+height);
-            clipped(name,min,max,ImVec2(pos.x,valuePos.y+(height-measured.y)/2));
+            const ImVec2 label_pos(pos.x,valuePos.y+(height-measured.y)/2);
+            clipped(name,min,max,label_pos);
+            if(pending)clipped("*",min,max,ImVec2(label_pos.x+measured.x+4,label_pos.y),warning_text_color());
             if(ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(min,max))tooltip(std::string(hint));
             ImGui::EndTable();
         }
@@ -495,10 +497,11 @@ public:
             draw->PopClipRect();
         }
     }
-    bool checkbox(const char* id,const std::string& value,std::string_view hint,bool& checked) {
+    bool checkbox(const char* id,const std::string& value,std::string_view hint,bool& checked,bool pending=false) {
         constexpr switch_geometry shape(control_height);
         const auto pos=ImGui::GetCursorScreenPos(),textSize=assets_.measure(value);
-        const float gap=value.empty()?0.0F:10.0F,width=std::min(shape.width+gap+textSize.x,ImGui::GetContentRegionAvail().x);
+        const float marker_width=pending?assets_.measure("*").x+4:0;
+        const float gap=value.empty()?0.0F:10.0F,width=std::min(shape.width+gap+textSize.x+marker_width,ImGui::GetContentRegionAvail().x);
         const bool hit=ImGui::InvisibleButton(id,ImVec2(width,control_height));if(hit)checked=!checked;
         item_tooltip(hint);
         const bool highlight=ImGui::IsItemHovered()||ImGui::IsItemActive();
@@ -509,7 +512,11 @@ public:
         draw->AddRectFilled(pos,maximum,tint(lane_control_color(!checked,highlight)),control_radius);
         draw->AddRect(pos,maximum,tint(border),control_radius);
         draw_control_thumb(center,shape.diameter,highlight,border,border);
-        clipped(value,ImVec2(pos.x+shape.width+gap,pos.y),ImVec2(pos.x+width,pos.y+control_height),ImVec2(pos.x+shape.width+gap,pos.y+(control_height-textSize.y)/2),IM_COL32(242,244,248,255),16,false,true);return hit;
+        const ImVec2 text_min(pos.x+shape.width+gap,pos.y),text_max(pos.x+width,pos.y+control_height);
+        const ImVec2 text_pos(text_min.x,pos.y+(control_height-textSize.y)/2);
+        clipped(value,text_min,text_max,text_pos,IM_COL32(242,244,248,255),16,false,true);
+        if(pending)clipped("*",text_min,text_max,ImVec2(text_pos.x+textSize.x+4,text_pos.y),warning_text_color(),16,false,true);
+        return hit;
     }
     void key(const char* id,key_binding& value,std::string_view hint,float width=0,const std::string& prefix="") {
         const auto name=prefix+(state_.binding==&value?tr(text::binding):key_name(state_,value));

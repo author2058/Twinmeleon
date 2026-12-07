@@ -40,3 +40,18 @@ void PollPluginEnvironments() {
     }
     catalog.Erase();
 }
+std::optional<ngx_environment::Compatibility> RunningEnvironmentCompatibility(std::string_view id) {
+    const auto* source=ngx_source::session.get();
+    if(id.empty() || !source || !ui_enabled || close_requested)return std::nullopt;
+    const auto& selection=ngx_managed::selection;
+    for(const auto& lane:selection.lanes) {
+        if(lane.id!=id)continue;
+        const auto slot=lane.slot;
+        if(ngx_source::startup.LaneBusy(slot))return std::nullopt;
+        const auto process=source->lanes[slot].process;
+        const auto& shared=source->shared->lanes[slot];
+        if(!process || !shared.host_pid || shared.failed || WaitForSingleObject(process,0)!=WAIT_TIMEOUT)return std::nullopt;
+        return ngx_environment::Compatibility{selection.replay[slot],lane.compatibility.native_object_query};
+    }
+    return std::nullopt;
+}

@@ -1,6 +1,8 @@
 #define NOMINMAX
 #include "package_inspection.hpp"
 #include "environment.hpp"
+#include <imgui.h>
+#include "environment_panel.hpp"
 #include "lane_input_contract.hpp"
 #include <cassert>
 #include <cstring>
@@ -93,13 +95,21 @@ int wmain(int argc,wchar_t** argv) {
         std::cout<<"{\"sessionSectionsIndependent\":true,\"debugSectionPreservedOnSave\":true,\"sectionOrderIndependent\":true,\"duplicateSessionRejected\":true}"<<std::endl;
         bool invalid_replay=false;try{ngx_replay::Parse("unknown");}catch(const std::runtime_error&){invalid_replay=true;}assert(invalid_replay);
         assert(ngx_environment::Compatibility::Parse({})==ngx_environment::Compatibility{});
-        const auto compatibility_path=root/L"compatibility.ini";
+        const auto compatibility_path=root/L"environments"/L"settings"/L"environment.ini";
+        std::filesystem::create_directories(compatibility_path.parent_path());
         std::map<std::string,std::string> environment_fields{{"format","2"},{"id","settings"},{"packageDirectory","原插件目录"}};
         ngx_environment::WriteEnvironmentFields(compatibility_path,environment_fields);
+        ngx_environment::Panel panel;panel.a="settings";
+        ngx_environment::Session applied;applied.workspace=root;applied.lanes.emplace_back();applied.lanes.back().id=panel.a;
+        panel.entries.push_back(applied.lanes.back());
+        assert(panel.SameChoices(applied));
         const ngx_environment::Compatibility settings{ngx_replay::Policy::never,false};
         ngx_environment::SaveCompatibility(compatibility_path,settings);
         const auto saved_fields=ngx_environment::Fields(compatibility_path,"Environment");
-        assert(ngx_environment::Compatibility::Parse(saved_fields)==settings && saved_fields.at("packageDirectory")=="原插件目录");
+        assert(ngx_environment::ReadCompatibility(compatibility_path)==settings && saved_fields.at("packageDirectory")=="原插件目录");
+        assert(!panel.SameChoices(applied)); // A stale list cannot hide a newly saved setting.
+        applied.lanes.back().compatibility=settings;
+        assert(panel.SameChoices(applied));
         bool bad_query=false;try{ngx_environment::Compatibility::Parse({{"nativeObjectQuery","auto"}});}catch(const std::runtime_error&){bad_query=true;}assert(bad_query);
         const auto profile=root/L"environments"/L"override";std::filesystem::create_directories(profile);
         for(const auto* key:{"inputInterface","apiInterface","helperExe","deviceProxy","apiRuntime","driverMap","driverShutdownAbi","reshadeBasePath","workingDirectory","bootstrapEntry","graphicsApi"}) {

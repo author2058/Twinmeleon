@@ -19,8 +19,7 @@ struct Panel {
     bool SameChoices(const Session& active)const {
         if(active.Id(0)!=a || active.Id(1)!=b || active.synchronous_startup!=synchronous_startup)return false;
         for(const auto& lane:active.lanes) {
-            const auto found=std::find_if(entries.begin(),entries.end(),[&](const auto& entry){return entry.id==lane.id;});
-            if(found==entries.end() || found->compatibility!=lane.compatibility)return false;
+            if(ReadCompatibility(active.workspace/L"environments"/Wide(lane.id)/L"environment.ini")!=lane.compatibility)return false;
         }
         return true;
     }

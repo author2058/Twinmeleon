@@ -1529,7 +1529,8 @@ void DrawUnifiedPage(reshade::api::effect_runtime* runtime,twinmeleon::ui::page 
                 ImGui::SameLine();if(ui.icon_button("change",panel_widgets::icon::edit,ui.tr(text::changeDirHelp)))perform([&]{ngx_workspace::change.status.clear();ngx_workspace::change.status_zh.clear();ngx_workspace::change.picker.start(ngx_managed::selection.workspace);});
             },plugin_catalog.Busy()||pending_session.has_value()||ngx_workspace::change.Busy()?(panel.chinese?"载入中...":"Loading..."):"");
             ui.single_line("workspace-path",input_probe::Utf8(ngx_managed::selection.workspace.native()));
-            perform([&]{plugin_catalog.Draw(environment_panel,ui,panel.chinese,source_window);});
+            perform([&]{plugin_catalog.Draw(environment_panel,ui,panel.chinese,source_window,
+                RunningEnvironmentCompatibility(plugin_catalog.settings.visible || plugin_catalog.settings.requested?plugin_catalog.settings.id:std::string_view{}));});
             ui.checkbox("synchronous-startup",ui.tr(text::synchronousStartup),ui.tr(twinmeleon::ui::text::synchronousStartupHelp), environment_panel.synchronous_startup);
             if(ImGui::IsItemHovered())ui.tooltip(ui.tr(text::synchronousStartupHelp));
             if(!ngx_workspace::change.Active()&&!ngx_workspace::change.status.empty())ui.help(panel.chinese?ngx_workspace::change.status_zh:ngx_workspace::change.status,ngx_workspace::change.status_warning);

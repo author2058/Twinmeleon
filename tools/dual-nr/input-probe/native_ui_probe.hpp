@@ -28,8 +28,11 @@ inline void NativeRuntime(reshade::api::effect_runtime* runtime) {
     // This private runtime shares its window with native plugin UIs. ReShade's
     // full-window mode would swallow their exposed controls; the source game
     // is already isolated by NativeGameInput and its own settings stay intact.
-    Function<void(void*,reshade::api::effect_runtime*,const char*,const char*,const char*)>(ui_module,"ReShadeSetConfigValue")
-        (nullptr,runtime,"INPUT","InputProcessing","1");
+    const auto set_config=Function<void(void*,reshade::api::effect_runtime*,const char*,const char*,const char*)>(ui_module,"ReShadeSetConfigValue");
+    // The first-run prompt persists until the tutorial starts, but this host blocks its only entry.
+    // ReShade reads the host's global tutorial progress first, then reloads it on the runtime write.
+    if(!ui_builtin_overlay_enabled)set_config(nullptr,nullptr,"OVERLAY","TutorialProgress","4");
+    set_config(nullptr,runtime,"INPUT","InputProcessing","1");
     if (ui_menu_only) runtime->set_effects_state(false);
     if (ui_auto_open) runtime->open_overlay(true, reshade::api::input_source::keyboard);
     std::cerr << "native_ui_runtime hwnd=" << runtime->get_hwnd() << " menu_only=" << ui_menu_only << " input_processing=1 source_config_unchanged=1" << std::endl;

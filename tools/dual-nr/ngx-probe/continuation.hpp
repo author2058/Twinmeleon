@@ -446,6 +446,29 @@ inline void Split(ID3D12GraphicsCommandList* source, unsigned long long evaluati
 }
 using Execute = void(STDMETHODCALLTYPE*)(ID3D12CommandQueue*, UINT, ID3D12CommandList*const*);
 inline Execute original_execute = nullptr;
+using QueueSync = HRESULT(STDMETHODCALLTYPE*)(ID3D12CommandQueue*,ID3D12Fence*,UINT64);
+inline QueueSync original_signal=nullptr,original_wait=nullptr;
+inline constexpr GUID presentation_release_key{0x765a8afd,0x00e9,0x4b32,{0x9f,0x73,0x28,0xaa,0x94,0xeb,0xe2,0x1a}};
+inline HRESULT STDMETHODCALLTYPE SignalPresentation(ID3D12CommandQueue* queue,ID3D12Fence* fence,UINT64 value) {
+    const auto release=ngx_presentation_frame::frames.release(reinterpret_cast<uint64_t>(queue),value);
+    const auto result=original_signal(queue,fence,value);
+    // Store the snapshot on the fence itself so a recycled pointer cannot inherit it.
+    if(SUCCEEDED(result) && release)fence->SetPrivateData(presentation_release_key,sizeof(*release),&*release);
+    return result;
+}
+inline HRESULT STDMETHODCALLTYPE WaitPresentation(ID3D12CommandQueue* queue,ID3D12Fence* fence,UINT64 value) {
+    const auto result=original_wait(queue,fence,value);
+    if(SUCCEEDED(result) && ngx_presentation_frame::frames.observes_handoffs()) {
+        ngx_presentation_frame::Release release;
+        UINT size=sizeof(release);
+        const auto identity=reinterpret_cast<uint64_t>(queue);
+        if(SUCCEEDED(fence->GetPrivateData(presentation_release_key,&size,&release)) && size==sizeof(release) &&
+           ngx_presentation_frame::frames.acquire(identity,value,release) && twmn_diagnostics::Detailed())
+            report("presentation_frame_handoff",",\"queue\":"+std::to_string(identity)+",\"source_queue\":"+std::to_string(release.queue)+
+                ",\"fence_value\":"+std::to_string(value)+",\"transport_sequence\":"+std::to_string(release.frame.sequence));
+    }
+    return result;
+}
 struct ApplicationSubmission {
     ID3D12CommandQueue *queue,*native_queue;
     std::unordered_map<ID3D12CommandList*,ID3D12CommandList*> lists;

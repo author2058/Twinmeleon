@@ -116,6 +116,7 @@ struct NativeUiPresenter {
         unsigned mask=0;for(unsigned i=0;i<lane_count;++i)if(Ready(i) && cache[i] && incoming[i])mask|=1u<<i;
         if(!mask)return {};
         auto a=mask&1?cache[0].Get():cache[1].Get();auto b=mask&2?cache[1].Get():cache[0].Get();
+        hit.Prepare(session->device.Get());
         FinishCopies(true);Begin();hit.Record(session->device.Get(),commands.Get(),a,b,point);Submit();auto result=hit.Read();
         result.pixels&=mask;result.interior&=mask;
         twmn_diagnostics::Record(ui_log,false,twinmeleon::logging::Level::info)

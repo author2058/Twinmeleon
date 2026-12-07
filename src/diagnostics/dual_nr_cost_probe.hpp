@@ -33,7 +33,10 @@ enum Metric { capture_ngx, capture_fx, boundary_ngx, boundary_fx, wait_ngx, wait
     source_commit_states, source_commit_states_apply, source_commit_items,
     source_input_gpu, source_input_queue_lag, host_input_gpu,
     source_binding_reset,source_binding_copy,source_binding_restore,source_prefix_diagnostic,
-    postfx_idle_metadata,count };
+    postfx_idle_metadata,
+    capture_present, boundary_present, wait_present, return_wait_present,
+    compose_gpu_present, return_record_present,
+    input_reuse_wait_ngx, input_reuse_wait_present, input_reuse_wait_fx, count };
 inline constexpr const char* names[] = {"capture_ngx", "capture_fx", "boundary_ngx", "boundary_fx", "wait_ngx", "wait_fx",
     "return_wait_ngx", "return_wait_fx", "compose_gpu_ngx", "compose_gpu_fx", "host_evaluate",
     "host_scene", "host_finish", "host_menu", "host_ui_publish", "ui_capture_wait", "ui_publish_wait",
@@ -57,7 +60,11 @@ inline constexpr const char* names[] = {"capture_ngx", "capture_fx", "boundary_n
     "source_commit_states", "source_commit_states_apply", "source_commit_items",
     "source_input_gpu", "source_input_queue_lag", "host_input_gpu",
     "source_binding_reset","source_binding_copy","source_binding_restore","source_prefix_diagnostic",
-    "postfx_idle_metadata"};
+    "postfx_idle_metadata",
+    "capture_present", "boundary_present", "wait_present", "return_wait_present",
+    "compose_gpu_present", "return_record_present",
+    "input_reuse_wait_ngx", "input_reuse_wait_present", "input_reuse_wait_fx"};
+static_assert(std::size(names)==count);
 struct Counter { std::atomic<unsigned long long> calls{0}, nanoseconds{0}; };
 inline std::array<Counter,count> counters;
 inline std::atomic<std::string(*)()> callback_summary{nullptr};
@@ -74,7 +81,7 @@ class Scope {
     twinmeleon::frame_timeline::Stamp timeline_;
 public:
     explicit Scope(Metric metric,bool active=true):metric_(metric),active_(active && Enabled()) {
-        if(active_){started_=std::chrono::steady_clock::now();if(metric<replay_tables)timeline_=twinmeleon::frame_timeline::Begin();}
+        if(active_){started_=std::chrono::steady_clock::now();if(metric<replay_tables || metric>=capture_present)timeline_=twinmeleon::frame_timeline::Begin();}
     }
     void Stop(){if(active_){Add(metric_,std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started_).count());twinmeleon::frame_timeline::End(timeline_,names[metric_]);active_=false;}}
     ~Scope(){Stop();}

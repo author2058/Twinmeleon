@@ -6,7 +6,17 @@ $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if(!$Output){$Output=Join-Path $root 'build\release-candidate'}
 $Output=[IO.Path]::GetFullPath($Output)
-if(!$ReShadeRuntime){$ReShadeRuntime=Join-Path $root 'build\reshade-runtime\Twinmeleon.ReShade.dll'}
+if(!$ReShadeRuntime){
+    $runtimeDirectory=Join-Path $root 'build\reshade-runtime'
+    $ReShadeRuntime=Join-Path $runtimeDirectory 'Twinmeleon.ReShade.dll'
+    $runtimeIdentity=Join-Path $runtimeDirectory 'source.json'
+    if(Test-Path -LiteralPath $runtimeIdentity -PathType Leaf){
+        $identity=Get-Content -LiteralPath $runtimeIdentity -Raw -Encoding UTF8 | ConvertFrom-Json
+        if($identity.PSObject.Properties['patch'] -or $identity.PSObject.Properties['deviceIdentityPatch']){
+            throw 'Rebuild the ReShade runtime from unmodified upstream source before packaging.'
+        }
+    }
+}
 . (Join-Path $root 'distribution\resources\setup\lib\Files.ps1')
 . (Join-Path $root 'tools\build-identity.ps1')
 . (Join-Path $root 'tools\package-archive.ps1')
@@ -71,7 +81,7 @@ $notice=@'
 Twinmeleon - third-party notices
 Twinmeleon's own code: Apache License 2.0. See resources/runtime/LICENSES/Twinmeleon.txt and Twinmeleon-NOTICE.txt. Third-party components retain their own licenses.
 After installation, runtime licenses are also available in %LOCALAPPDATA%/Twinmeleon/Runtime/current/LICENSES.
-ReShade 6.8.0: Copyright Patrick Mours; BSD-3-Clause runtime, BSD/MIT public API. Includes Twinmeleon's packaged desktop input fix. See resources/runtime/LICENSES/ReShade.txt and resources/runtime/LICENSES/ReShade-deps.
+ReShade 6.8.0: Copyright Patrick Mours; BSD-3-Clause runtime, BSD/MIT public API. See resources/runtime/LICENSES/ReShade.txt and resources/runtime/LICENSES/ReShade-deps.
 Dear ImGui: Copyright Omar Cornut; MIT. See resources/runtime/LICENSES/ImGui.txt.
 MinHook/HDE: BSD and accompanying notices. See resources/runtime/LICENSES/MinHook-HDE.txt.
 Spout2: Copyright Leading Edge Pty. Ltd.; BSD-2-Clause. See resources/runtime/LICENSES/Spout.txt.
